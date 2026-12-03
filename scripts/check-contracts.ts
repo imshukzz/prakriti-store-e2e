@@ -52,6 +52,8 @@ const faq = await load('lib/content/faq.ts');
 const catalogMap = await load('lib/catalog/map.ts');
 const cartMap = await load('lib/cart/map.ts');
 const account = await load('lib/account/view.ts');
+const wishlist = await load('lib/wishlist/schemas.ts');
+const reviewForm = await load('lib/reviews/form.ts');
 
 let failures = 0;
 async function check(name: string, run: () => Promise<void>) {
@@ -216,6 +218,45 @@ await check(
     bearer = '';
   },
 );
+
+await check('account: orders, own order, wishlist, review status (customer with a past order)', async () => {
+  cartToken = '';
+  const session = (await wp(`${PLUGIN}/auth/login`, {
+    method: 'POST',
+    body: { username: 'meera@example.test', password: 'Saffron-Hill-63' },
+  })) as { token: string };
+  bearer = session.token;
+  const orders = account.ordersSchema!.parse(await wp(`${PLUGIN}/account/orders`)) as {
+    orders: { id: number }[];
+  };
+  assert(orders.orders.length > 0, 'the fixture customer has a past order');
+  order.storeOrderByKeySchema!.parse(await wp(`${PLUGIN}/account/orders/${orders.orders[0]!.id}`));
+  wishlist.wpWishlistSchema!.parse(
+    await wp(`${PLUGIN}/account/wishlist`, { method: 'POST', body: { item_id: 1011 } }),
+  );
+  reviewForm.reviewStatusSchema!.parse(await wp(`${PLUGIN}/reviews/status?product_id=101`));
+  bearer = '';
+  account.trackResultSchema!.parse(
+    await wp(`${PLUGIN}/track`, {
+      method: 'POST',
+      body: { number: String(orders.orders[0]!.id), email: 'meera@example.test' },
+    }),
+  );
+});
+
+await check('create account (rules of server/account.ts register)', async () => {
+  const reply = (await wp(`${PLUGIN}/auth/register`, {
+    method: 'POST',
+    body: {
+      first_name: 'New',
+      last_name: 'Shopper',
+      email: 'contract-check@example.test',
+      marketing: false,
+      website: '',
+    },
+  })) as { result?: unknown };
+  assert(reply.result === 'check_email', 'result: check_email');
+});
 
 await check('india states (rules of server/checkout.ts statesSchema)', async () => {
   const states = (await wp(`${PLUGIN}/checkout/states`)) as Record<string, unknown>;
