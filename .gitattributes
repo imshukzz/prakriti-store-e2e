@@ -1,0 +1,4 @@
+# LF everywhere, whatever core.autocrlf says: Prettier checks for LF.
+* text=auto eol=lf
+*.jpg binary
+*.png binary
