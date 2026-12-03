@@ -3,6 +3,7 @@
  * storefront never calls them (it only knows /wp-json).
  */
 import { bodyObject, int, ok, str, wpError, type Router } from '../http.ts';
+import { allProductIds, sendStockChanged } from '../revalidate.ts';
 import { exhaust, purchasable, reset, state, type OrderStatus } from '../state.ts';
 
 const LIMITS: Record<string, number> = { coupon: 10, checkout: 10 };
@@ -19,31 +20,41 @@ const STATUSES: OrderStatus[] = [
 export function testControlRoutes(r: Router): void {
   r.get('/__test/health', () => ok({ ok: true }));
 
-  r.post('/__test/reset', () => {
+  /**
+   * Everything back to the fixtures, then the storefront's catalogue caches are expired. Wipes every cart
+   * and order, so only global setup and the serial project call it.
+   */
+  r.post('/__test/reset', async () => {
     reset();
+    await sendStockChanged(allProductIds());
     return ok({ reset: true });
   });
 
-  /** { variationId, stock, backorder? }. stock null means "not managed". */
-  r.post('/__test/stock', (ctx) => {
+  /** { variationId, stock, backorder? }. stock null means "not managed". Answers once the storefront knows. */
+  r.post('/__test/stock', async (ctx) => {
     const b = bodyObject(ctx);
     const id = int(b.variationId);
-    if (id === null || !purchasable(id))
+    const item = id === null ? null : purchasable(id);
+    if (id === null || !item) {
       return wpError('mock_unknown_item', `Unknown variation ${String(b.variationId)}`, 400);
+    }
     const stock = b.stock === null ? null : int(b.stock);
     state.stock.set(id, { stock, backorders: b.backorder === true });
+    await sendStockChanged([item.product.id]);
     return ok({ variationId: id, stock, backorders: b.backorder === true });
   });
 
-  /** { variationId, price }: price in paise, as the Store API reports it. */
-  r.post('/__test/price', (ctx) => {
+  /** { variationId, price }: price in paise, as the Store API reports it. Answers once the storefront knows. */
+  r.post('/__test/price', async (ctx) => {
     const b = bodyObject(ctx);
     const id = int(b.variationId);
     const price = int(b.price);
-    if (id === null || !purchasable(id) || price === null || price < 0) {
+    const item = id === null ? null : purchasable(id);
+    if (id === null || !item || price === null || price < 0) {
       return wpError('mock_bad_request', 'Send { variationId, price } with price in paise.', 400);
     }
     state.prices.set(id, price);
+    await sendStockChanged([item.product.id]);
     return ok({ variationId: id, price });
   });
 
