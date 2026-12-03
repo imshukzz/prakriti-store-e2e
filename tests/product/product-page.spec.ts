@@ -94,7 +94,7 @@ test.describe('Product page', () => {
       await product.setQuantity(2);
       await expect(product.addToBag).toHaveText(`Add to bag, ${rupees(paise(tote.price) * 2)}`);
 
-      await product.addToBag.click();
+      expect((await product.add()).ok()).toBe(true);
       await expect(bag.dialog).toBeVisible();
       await expect(bag.title).toHaveText('Your bag (2)');
       await expect(bag.quantityOf(tote.name)).toHaveText('2');

@@ -15,11 +15,11 @@ test.describe('Bag and stock', () => {
     expect(olive.stock).toBe(2);
     await product.goto(everyday.slug, 'olive');
     await product.setQuantity(2);
-    await product.addToBag.click();
+    expect((await product.add()).ok()).toBe(true);
     await expect(bag.title).toHaveText('Your bag (2)');
     await bag.close.click();
 
-    await product.addToBag.click();
+    expect((await product.add()).ok()).toBe(true);
 
     await expect(toasts.withText(BAG_MESSAGES.addCapped(2))).toBeVisible();
     await expect(bag.title).toHaveText('Your bag (2)');

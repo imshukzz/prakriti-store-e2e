@@ -20,7 +20,7 @@ test.describe('Product page on a phone', () => {
         });
       });
       await expect(product.stickyBar).toContainText('Olive');
-      await product.stickyAdd.click();
+      expect((await product.add(product.stickyAdd)).ok()).toBe(true);
 
       await expect(bag.dialog).toBeVisible();
       await expect(bag.line(tote.name)).toContainText('Olive');

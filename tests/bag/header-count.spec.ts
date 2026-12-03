@@ -14,13 +14,13 @@ test.describe('Bag count in the header', () => {
       await product.goto(tote.slug);
       await expect(header.bagButton).toHaveAccessibleName(bagButtonName(0));
 
-      await product.addToBag.click();
+      expect((await product.add()).ok()).toBe(true);
       await expect(bag.dialog).toBeVisible();
       await bag.close.click();
       await expect(header.bagButton).toHaveAccessibleName(bagButtonName(1));
 
       await product.colour('Olive').click();
-      await product.addToBag.click();
+      expect((await product.add()).ok()).toBe(true);
       await expect(bag.title).toHaveText('Your bag (2)');
       await bag.close.click();
       await expect(header.bagButton).toHaveAccessibleName(bagButtonName(2));

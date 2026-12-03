@@ -1,4 +1,4 @@
-import type { Locator, Page } from '@playwright/test';
+import type { Locator, Page, Response } from '@playwright/test';
 
 /** /products/{slug}: colours, stock line, quantity, Add to bag, Notify me, PIN check (ProductView.tsx). */
 export class ProductPage {
@@ -54,5 +54,17 @@ export class ProductPage {
 
   async setQuantity(n: number): Promise<void> {
     for (let i = 1; i < n; i++) await this.increase.click();
+  }
+
+  /**
+   * Presses Add to bag (or the phone's sticky one) and waits for the storefront's answer from
+   * POST /api/cart/items. A lost click then fails here as "no request" rather than later as "no drawer".
+   */
+  async add(button: Locator = this.addToBag): Promise<Response> {
+    const answer = this.page.waitForResponse(
+      (r) => r.request().method() === 'POST' && new URL(r.url()).pathname === '/api/cart/items',
+    );
+    await button.click();
+    return answer;
   }
 }

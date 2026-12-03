@@ -31,7 +31,7 @@ test.describe('Bag drawer', () => {
     bag,
   }) => {
     await product.goto(tote.slug);
-    await product.addToBag.click();
+    expect((await product.add()).ok()).toBe(true);
     await expect(bag.quantityOf(tote.name)).toHaveText('1');
     await expect(bag.decrease(tote.name)).toHaveAccessibleName(`Remove ${tote.name}`);
 
@@ -71,7 +71,7 @@ test.describe('Bag drawer', () => {
 
   test('BAG-15 "Checkout" in the drawer goes to /checkout', async ({ page, product, bag }) => {
     await product.goto(tote.slug);
-    await product.addToBag.click();
+    expect((await product.add()).ok()).toBe(true);
     await bag.checkout.click();
 
     await expect(page).toHaveURL('/checkout');
