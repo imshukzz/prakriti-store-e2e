@@ -166,20 +166,41 @@ export function stockStatus(s: StockEntry): 'instock' | 'onbackorder' | 'outofst
   return s.backorders ? 'onbackorder' : 'outofstock';
 }
 
-/** prakriti-headless (includes/catalog.php): the stock left, when it is at or below the low-stock amount. */
+/**
+ * extensions.prakriti.variations[].low_stock_remaining, as prakriti-headless builds it (includes/catalog.php):
+ *   $in_stock && null !== $qty && $qty <= wc_get_low_stock_amount( $variation ) ? $qty : null
+ */
 export function extensionLowStock(s: StockEntry): number | null {
   return isInStock(s) && s.stock !== null && s.stock <= LOW_STOCK_AMOUNT ? s.stock : null;
 }
 
-/** WooCommerce's cart line: low stock only for managed stock that cannot go on backorder. */
+/**
+ * The Store API's own low_stock_remaining, on cart lines and simple products (WooCommerce 11.3.0,
+ * src/StoreApi/Schemas/V1/ProductSchema.php get_low_stock_remaining): any managed stock at or below the
+ * threshold, floored at 0. It does not look at backorders, so a pre-order line at 0 stock reports 0.
+ */
 export function cartLowStock(s: StockEntry): number | null {
-  return s.stock !== null && !s.backorders && s.stock > 0 && s.stock <= LOW_STOCK_AMOUNT ? s.stock : null;
+  return s.stock !== null && s.stock <= LOW_STOCK_AMOUNT ? Math.max(s.stock, 0) : null;
 }
 
-/** The most of one line WooCommerce allows: the stock left, and never more than 10 (prakriti-headless). */
+/**
+ * A line's quantity_limits.maximum (WooCommerce 11.3.0, src/StoreApi/Utilities/QuantityLimits.php
+ * adjust_product_quantity_limit): the stock left when stock is managed without backorders, else 9999; a
+ * stock of 0 is dropped by its array_filter, so it falls back to 9999. prakriti-headless then caps it at 10
+ * (includes/cart.php, woocommerce_store_api_product_quantity_maximum).
+ */
 export function maxQuantity(s: StockEntry): number {
-  const stockLimit = s.stock !== null && !s.backorders ? Math.max(0, s.stock) : Infinity;
+  const stockLimit = s.stock !== null && !s.backorders && s.stock > 0 ? s.stock : 9999;
   return Math.min(stockLimit, 10);
+}
+
+/** WooCommerce's name for a cart item in its messages: "Bag - Colour" for a colour, else the bag. */
+export function itemName(id: number): string {
+  const item = purchasable(id);
+  if (!item) return '';
+  return item.colour
+    ? `${item.product.name} - ${item.colour[0]!.toUpperCase()}${item.colour.slice(1)}`
+    : item.product.name;
 }
 
 export function priceOf(id: number): number {

@@ -10,6 +10,8 @@ import { bodyObject, int, listParam, ok, str, wpError, type Ctx, type Reply, typ
 import {
   bump,
   isInStock,
+  itemName,
+  maxQuantity,
   priceOf,
   purchasable,
   stockOf,
@@ -235,29 +237,49 @@ function attemptLimited(action: string, ctx: Ctx, max: number): boolean {
   return limited;
 }
 
-/** WooCommerce's stock check for a line of `quantity`; null when it may go in the cart. */
-function stockProblem(id: number, quantity: number): Reply | null {
-  const item = purchasable(id)!;
+/*
+ * Quantity and stock checks, in WooCommerce 11.3.0's order (src/StoreApi/Utilities/CartController.php and
+ * QuantityLimits.php):
+ *   add-item:    out of stock, then not enough stock for (in the bag + asked), then, for a line already in
+ *                the bag, the line maximum; a new line is quietly lowered to the maximum
+ *   update-item: only the line minimum and maximum (no separate stock error: the maximum is the stock left)
+ * The BFF (src/server/bag.ts) branches on woocommerce_rest_product_partially_out_of_stock and
+ * invalid_quantity; every other code reaches the shopper as a worded message.
+ */
+
+function outOfStock(id: number): Reply | null {
+  if (isInStock(stockOf(id))) return null;
+  return wpError(
+    'woocommerce_rest_product_out_of_stock',
+    `You cannot add &quot;${itemName(id)}&quot; to the cart because the product is out of stock.`,
+    400,
+  );
+}
+
+function notEnoughStock(id: number, quantity: number): Reply | null {
   const s = stockOf(id);
-  const name = item.product.name;
-  if (!isInStock(s)) {
-    return wpError(
-      'woocommerce_rest_product_out_of_stock',
-      `You cannot add &quot;${name}&quot; to the cart because the product is out of stock.`,
-      400,
-    );
-  }
-  if (s.stock !== null && !s.backorders && quantity > s.stock) {
-    return wpError(
-      'woocommerce_rest_product_partially_out_of_stock',
-      `You cannot add that amount of &quot;${name}&quot; to the cart because there is not enough stock (${s.stock} remaining).`,
-      400,
-    );
-  }
-  if (quantity > 10) {
+  if (s.stock === null || s.backorders || s.stock >= quantity) return null;
+  return wpError(
+    'woocommerce_rest_product_partially_out_of_stock',
+    `You cannot add that amount of &quot;${itemName(id)}&quot; to the cart because there is not enough stock (${s.stock} remaining).`,
+    400,
+  );
+}
+
+/** QuantityLimits::validate_cart_item_quantity(). WooCommerce's sentences have no full stop. */
+function outsideLimits(id: number, quantity: number): Reply | null {
+  const max = maxQuantity(stockOf(id));
+  if (quantity < 1) {
     return wpError(
       'invalid_quantity',
-      `The maximum quantity of &quot;${name}&quot; allowed in the cart is 10.`,
+      `The minimum quantity of &quot;${itemName(id)}&quot; allowed in the cart is 1`,
+      400,
+    );
+  }
+  if (quantity > max) {
+    return wpError(
+      'invalid_quantity',
+      `The maximum quantity of &quot;${itemName(id)}&quot; allowed in the cart is ${max}`,
       400,
     );
   }
@@ -270,19 +292,34 @@ function addItem(ctx: Ctx): Reply {
   const b = bodyObject(ctx);
   const id = int(b.id);
   const quantity = int(b.quantity) ?? 1;
-  const item = id === null ? null : purchasable(id);
-  if (!item || id === null || quantity < 1) {
+  if (id === null || !purchasable(id)) {
     return wpError('woocommerce_rest_cart_invalid_product', 'This product cannot be added to the cart.', 400);
   }
+  if (quantity <= 0) {
+    return wpError(
+      'woocommerce_rest_product_invalid_quantity',
+      `You cannot add &quot;${itemName(id)}&quot; with a quantity less than or equal to 0 to the cart.`,
+      400,
+    );
+  }
   const line = cart.lines.find((l) => l.id === id);
-  const wanted = (line?.quantity ?? 0) + quantity;
-  const problem = stockProblem(id, wanted);
+  const problem = outOfStock(id) ?? notEnoughStock(id, (line?.quantity ?? 0) + quantity);
   if (problem) return problem;
   if (line) {
+    const wanted = line.quantity + quantity;
+    const limit = outsideLimits(id, wanted);
+    if (limit) return limit;
     line.quantity = wanted;
     line.chosenQuantity = wanted;
   } else {
-    cart.lines.push({ key: lineKey(id), id, quantity, addedPrice: priceOf(id), chosenQuantity: quantity });
+    const added = Math.min(quantity, maxQuantity(stockOf(id)));
+    cart.lines.push({
+      key: lineKey(id),
+      id,
+      quantity: added,
+      addedPrice: priceOf(id),
+      chosenQuantity: added,
+    });
   }
   return cartReply(cart, 201);
 }
@@ -293,12 +330,9 @@ function updateItem(ctx: Ctx): Reply {
   const b = bodyObject(ctx);
   const line = cart.lines.find((l) => l.key === str(b.key));
   if (!line) return wpError('woocommerce_rest_cart_invalid_key', 'Cart item does not exist.', 409);
-  const quantity = int(b.quantity);
-  if (quantity === null || quantity < 1) {
-    return wpError('woocommerce_rest_invalid_quantity', 'Quantity must be at least 1.', 400);
-  }
-  const problem = stockProblem(line.id, quantity);
-  if (problem) return problem;
+  const quantity = int(b.quantity) ?? 0;
+  const limit = outsideLimits(line.id, quantity);
+  if (limit) return limit;
   line.quantity = quantity;
   line.chosenQuantity = quantity;
   return cartReply(cart);
@@ -470,7 +504,7 @@ function checkout(ctx: Ctx): Reply {
   if (!cart.lines.length)
     return wpError('woocommerce_rest_cart_empty', 'Cannot create order from empty cart.', 400);
   for (const line of cart.lines) {
-    const problem = stockProblem(line.id, line.quantity);
+    const problem = outOfStock(line.id) ?? notEnoughStock(line.id, line.quantity);
     if (problem) return problem;
   }
   if (str(b.payment_method) !== 'prakriti_razorpay') {

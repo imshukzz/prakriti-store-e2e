@@ -5,7 +5,12 @@
  * colour (variation). `stock: null` means WooCommerce does not manage stock for it.
  */
 
-export const LOW_STOCK_AMOUNT = 5;
+/**
+ * prakriti-headless defers to wc_get_low_stock_amount(): the product's own amount, then its parent's, then
+ * the shop option woocommerce_notify_low_stock_amount, whose default is 2 (WooCommerce 11.3.0,
+ * includes/wc-stock-functions.php). No fixture sets its own amount, so the default applies.
+ */
+export const LOW_STOCK_AMOUNT = 2;
 
 export const COLOURS = {
   olive: { id: 301, slug: 'olive', name: 'Olive', hex: '#6B7340' },
@@ -188,7 +193,8 @@ export const PRODUCTS: ProductFixture[] = [
     summary: 'Our newest tote, with a zip top and a padded base.',
     size: '42 x 34 x 14 cm',
     capacity: '18 litres',
-    variations: [v(1031, 'olive', 3), v(1032, 'ecru', 10)],
+    // Olive is the low-stock colour: at the threshold (2), so "Only 2 left".
+    variations: [v(1031, 'olive', 2), v(1032, 'ecru', 10)],
   },
   {
     id: 104,
@@ -278,7 +284,8 @@ export const PRODUCTS: ProductFixture[] = [
     summary: 'A curved shoulder bag with a magnetic clasp.',
     size: '32 x 22 x 9 cm',
     capacity: '6 litres',
-    variations: [v(1081, 'sand', 14), v(1082, 'walnut', 10)],
+    // The first colour is sold out, so the page must open on the second (the first in stock).
+    variations: [v(1081, 'walnut', 0), v(1082, 'sand', 14)],
   },
   {
     id: 109,
