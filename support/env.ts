@@ -13,13 +13,17 @@ try {
 const env = (name: string, fallback: string) => process.env[name]?.trim() || fallback;
 
 export const MOCK_PORT = Number(env('MOCK_WP_PORT', '8080'));
-/** Host the storefront uses to reach the mock. Must end in ".local" for next/image (see NOTES.md). */
+/**
+ * Host the storefront uses to reach the mock. Must end in ".local" for next/image (see NOTES.md). It resolves
+ * to 127.0.0.1 inside the storefront's process only (support/resolve-mock-host.cjs).
+ */
 export const MOCK_HOST = env('MOCK_WP_HOST', 'mock-wp.local');
 export const MOCK_URL = `http://${MOCK_HOST}:${MOCK_PORT}`;
 /** The address tests and the launcher use to talk to the mock directly (no hosts-file entry needed). */
 export const MOCK_DIRECT_URL = `http://127.0.0.1:${MOCK_PORT}`;
 
-export const STOREFRONT_PORT = 3100;
+/** Not 3100: the storefront's own e2e setup uses that port. */
+export const STOREFRONT_PORT = 3200;
 export const STOREFRONT_URL = `http://localhost:${STOREFRONT_PORT}`;
 export const STOREFRONT_DIR = resolve(
   import.meta.dirname,

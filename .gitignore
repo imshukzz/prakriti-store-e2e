@@ -6,4 +6,6 @@ node_modules/
 /playwright-report/
 /blob-report/
 /.cache/
+# The storefront copy that scripts/storefront.ts builds and runs.
+/.storefront/
 *.log

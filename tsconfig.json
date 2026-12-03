@@ -15,5 +15,5 @@
     "types": ["node"]
   },
   "include": ["**/*.ts"],
-  "exclude": ["node_modules", "test-results", "playwright-report"]
+  "exclude": ["node_modules", "test-results", "playwright-report", ".storefront", ".cache"]
 }

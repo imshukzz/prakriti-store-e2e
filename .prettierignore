@@ -2,5 +2,7 @@ node_modules/
 test-results/
 playwright-report/
 blob-report/
+.storefront/
+.cache/
 package-lock.json
 mock-wp/fixtures/images/
