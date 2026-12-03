@@ -6,7 +6,8 @@
  *   npm run test:serial       only the serial project (tests that change shared mock state)
  *   npm run report:merge      merge whatever blob reports exist into playwright-report/ and results.json
  *
- * Anything after `--` goes to Playwright, for example `npm test -- --grep @smoke`.
+ * Anything after the mode goes to Playwright, for example `npm test -- --grep @smoke` or
+ * `npm run test:main -- --project=chromium --repeat-each=2` (npm drops the `--` before the script sees it).
  * Exit code: 1 if any run that took place failed, else 0. CI runs the three steps separately and gives the
  * serial and merge steps `if: always()`.
  */
@@ -21,9 +22,10 @@ const CLI = join(ROOT, 'node_modules', '@playwright', 'test', 'cli.js');
 const BLOBS = join(ROOT, 'blob-report');
 const blobDir = (part: Part | 'merged') => join(BLOBS, part);
 
-const dash = process.argv.indexOf('--');
-const mode = process.argv[2] && process.argv[2] !== '--' ? process.argv[2] : 'all';
-const extra = dash >= 0 ? process.argv.slice(dash + 1) : [];
+const [first, ...rest] = process.argv.slice(2);
+const hasMode = first !== undefined && !first.startsWith('-');
+const mode = hasMode ? first : 'all';
+const extra = (hasMode ? rest : process.argv.slice(2)).filter((a) => a !== '--');
 
 function playwright(args: string[], env: NodeJS.ProcessEnv): number {
   const result = spawnSync(process.execPath, [CLI, ...args], {
