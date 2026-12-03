@@ -7,8 +7,10 @@ cotton bags; its storefront is a Next.js app that talks to WordPress through its
 the real storefront in Chromium, Firefox and a Pixel 7, from the shop to a paid order, against a fake
 WordPress and a fake Razorpay.
 
-The end-to-end tests run locally against the storefront, which is a private repo. CI runs only lint, type
-checks and formatting, so its badge says "lint", not that the tests pass.
+The end-to-end tests were run locally against the storefront, which is a private repo. They can also run in
+a CI/CD pipeline that can check out the storefront: they need Node 24, the Playwright browsers and that
+checkout (`STOREFRONT_DIR`, with `STOREFRONT_IN_PLACE=1` to build it where it is). This repo's CI runs only
+lint, type checks and formatting, so its badge says "lint", not that the tests pass.
 
 ## How it works
 
