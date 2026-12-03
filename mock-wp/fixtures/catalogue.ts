@@ -391,7 +391,9 @@ export const PRODUCTS: ProductFixture[] = [
     summary: 'A slim bag for a 14-inch laptop and its charger.',
     size: '38 x 27 x 4 cm',
     capacity: '4 litres',
-    variations: [v(1131, 'slate', 15), v(1132, 'walnut', 15)],
+    // Slate's stock is not managed, so paying for it never changes what other tests see. The payment tests
+    // buy it: a paid order takes stock, and they run in parallel with everything else.
+    variations: [v(1131, 'slate', null), v(1132, 'walnut', 15)],
   },
   {
     id: 114,
