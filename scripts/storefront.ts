@@ -66,8 +66,9 @@ if (!existsSync(join(STOREFRONT_DIR, 'package.json'))) {
 /* ---------- What the build depends on ---------- */
 
 const SKIP_DIRS = new Set(['node_modules', '.next', 'test-results', 'playwright-report', 'coverage']);
+// next-env.d.ts is rewritten by `next build` itself, so it must not count as a source change.
 const skipped = (name: string) =>
-  SKIP_DIRS.has(name) || name.startsWith('.env') || name.endsWith('.tsbuildinfo');
+  SKIP_DIRS.has(name) || name.startsWith('.env') || name.endsWith('.tsbuildinfo') || name === 'next-env.d.ts';
 
 function sourceFiles(dir: string): string[] {
   const out: string[] = [];
@@ -142,8 +143,8 @@ if (!existsSync(nextBin) || (!IN_PLACE && stamp.depsHash !== depsHash)) {
 /* ---------- Build ---------- */
 
 const builtId = existsSync(buildIdFile) ? readFileSync(buildIdFile, 'utf8').trim() : '';
+// CI starts from a clean checkout, so its first run builds; the serial run then reuses that build.
 const upToDate =
-  !process.env.CI &&
   process.env.FORCE_STOREFRONT_BUILD !== '1' &&
   builtId !== '' &&
   stamp.buildId === builtId &&
