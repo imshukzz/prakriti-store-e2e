@@ -6,7 +6,8 @@
  * (without node_modules, .next or any .env file), installs its packages there, and builds there. Each step
  * runs only when needed: the copy when a source file changed (a hash of every file), `npm ci` when
  * package.json or package-lock.json changed, the build when either of those or the build-time settings
- * changed. In CI (STOREFRONT_IN_PLACE=1) the storefront checkout belongs to the run, so it is used as is.
+ * changed. With STOREFRONT_IN_PLACE=1, a storefront checkout that belongs to the run (a CI job, for example)
+ * is built where it is.
  *
  * The fake WordPress's host name resolves only inside the storefront's process, through a preload
  * (support/resolve-mock-host.cjs), so no hosts-file entry is needed.
@@ -143,7 +144,7 @@ if (!existsSync(nextBin) || (!IN_PLACE && stamp.depsHash !== depsHash)) {
 /* ---------- Build ---------- */
 
 const builtId = existsSync(buildIdFile) ? readFileSync(buildIdFile, 'utf8').trim() : '';
-// CI starts from a clean checkout, so its first run builds; the serial run then reuses that build.
+// A fresh checkout builds on its first run; later runs, such as the serial run, reuse that build.
 const upToDate =
   process.env.FORCE_STOREFRONT_BUILD !== '1' &&
   builtId !== '' &&

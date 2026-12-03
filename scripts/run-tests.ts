@@ -8,8 +8,7 @@
  *
  * Anything after the mode goes to Playwright, for example `npm test -- --grep @smoke` or
  * `npm run test:main -- --project=chromium --repeat-each=2` (npm drops the `--` before the script sees it).
- * Exit code: 1 if any run that took place failed, else 0. CI runs the three steps separately and gives the
- * serial and merge steps `if: always()`.
+ * Exit code: 1 if any run that took place failed, else 0.
  */
 import { spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
