@@ -104,7 +104,7 @@ await check('product list (catalogue, with mapping)', async () => {
 
 await check('hidden product by slug', async () => {
   const list = storeApi.storeProductListSchema!.parse(
-    await wp(`${STORE}/products?slug=studio-sample-tote&per_page=1`),
+    await wp(`${STORE}/products?slug=studio-reserve-tote&per_page=1`),
   ) as unknown[];
   assert(list.length === 1, 'hidden product not returned by slug');
 });

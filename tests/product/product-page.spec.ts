@@ -176,7 +176,7 @@ test.describe('Product page', () => {
   });
 
   test('PDP-12 a hidden bag is not in the shop but opens by its link', async ({ product, shop }) => {
-    const hidden = productBySlug('studio-sample-tote');
+    const hidden = productBySlug('studio-reserve-tote');
     expect(hidden.visibility).toBe('hidden');
 
     const response = await product.goto(hidden.slug);
