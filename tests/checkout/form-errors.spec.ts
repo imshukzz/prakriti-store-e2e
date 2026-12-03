@@ -72,10 +72,12 @@ test.describe('Checkout form rules', () => {
     test(`CHK-04 mobile ${m.why} (${JSON.stringify(m.input)}): ${m.error ? `"${m.error}"` : 'accepted'}`, async ({
       checkout,
     }) => {
-      test.fail(Boolean(m.bug), `${m.bug} in BUGS.md`);
       await checkout.field('mobile').pressSequentially(m.input);
       await checkout.pay.click();
+      await expect(checkout.errorSummary).toBeVisible();
 
+      // Set here, not at the top, so a failure in the steps above still fails the test.
+      test.fail(Boolean(m.bug), `${m.bug} in BUGS.md`);
       await expect(checkout.field('mobile')).toHaveValue(m.shown);
       if (m.error) {
         await expect(checkout.fieldError('mobile')).toHaveText(m.error);

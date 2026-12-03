@@ -44,16 +44,16 @@ test.describe('Checkout when the bag changed', { tag: '@serial' }, () => {
     checkout,
     mock,
   }) => {
-    // BUG-007 in BUGS.md: focus stays on the Pay button. Remove test.fail() once fixed.
-    test.fail();
     await addToBag(page, forest.id);
     await checkout.goto();
     await checkout.fill(GUEST);
 
     await mock.setPrice(forest.id, paise(tote.price) + 20_000);
     await checkout.agreeAndPay();
-
     await expect(checkout.notices).toBeVisible();
+
+    // BUG-007 in BUGS.md: focus stays on the Pay button. Remove test.fail() once fixed.
+    test.fail();
     await expect(checkout.notices).toBeFocused();
   });
 });

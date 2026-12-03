@@ -63,12 +63,12 @@ test.describe('Shop listing', () => {
   test('SHOP-18 /shop/uncategorized, a category the shop hides, answers HTTP 404 like any unknown one', async ({
     page,
   }) => {
-    // BUG-004 in BUGS.md: the page shows "We cannot find that page" but the status is 200. Remove test.fail()
-    // once fixed.
-    test.fail();
     const response = await page.goto('/shop/uncategorized');
-
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(NOT_FOUND_HEADING);
+
+    // BUG-004 in BUGS.md: the page shows "We cannot find that page" but the status is 200. Remove test.fail()
+    // once fixed. It sits here so a failure above still fails the test.
+    test.fail();
     expect(response?.status()).toBe(404);
   });
 

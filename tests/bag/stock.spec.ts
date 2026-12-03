@@ -27,9 +27,6 @@ test.describe('Bag and stock', () => {
   });
 
   test('BAG-18 a pre-order line does not claim "Only 0 left"', async ({ page, bagPage }) => {
-    // BUG-003 in BUGS.md: WooCommerce reports low_stock_remaining 0 for a backorder line, and the storefront
-    // prints it. Remove test.fail() once the storefront is fixed.
-    test.fail();
     const bigHaul = productBySlug('big-haul-tote');
     const slate = variation(bigHaul.slug, 'slate');
     expect(slate).toMatchObject({ stock: 0, backorders: true });
@@ -39,6 +36,9 @@ test.describe('Bag and stock', () => {
     const line = bagPage.line(bigHaul.name);
     await expect(line).toBeVisible();
 
+    // BUG-003 in BUGS.md: WooCommerce reports low_stock_remaining 0 for a backorder line, and the storefront
+    // prints it. Remove test.fail() once the storefront is fixed. It sits here so a setup failure still fails.
+    test.fail();
     expect(await line.textContent()).not.toContain('Only 0 left');
   });
 });
