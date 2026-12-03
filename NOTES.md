@@ -169,10 +169,52 @@ Still not modelled: WooCommerce's stock reservation for draft orders (`ReserveSt
 `woocommerce_hold_stock_minutes`). Another shopper's unpaid checkout would lower the stock left; no test
 depends on that.
 
+### Live check on Local: agreed, not done yet
+
+Approved on 2026-12-03, for the next time the Local site is running (it was not, when checked again the same
+day). The rules:
+
+- Local only (`http://prakriti-wp.local`), never staging or www.
+- Logged here, in this file. `prakriti-storefront` stays untouched, `docs/CHANGELOG-ops.md` included.
+- Stop before anything calls `/razorpay/session` or Razorpay's servers. Creating the unpaid WooCommerce order
+  and cancelling it is fine.
+- Put the stock level back, and record its value before and after.
+
+The plan: fill a cart over the Store API, lower one variation's stock with WP-CLI below the line, read the
+cart (expect the line lowered, the chosen quantity kept), check out twice with the same cart (expect the same
+order id), change the cart and check out again (expect a new order id), cancel both orders, put the stock
+back.
+
+### No client IP on `/razorpay/confirm`: checked, does not matter
+
+The storefront sends no `X-Prakriti-Client-IP` on `/razorpay/confirm` (`src/server/razorpay.ts`). Checked in
+prakriti-headless whether that route limits or logs by IP: it does not. `includes/razorpay.php` uses neither
+`prakriti_headless_client_ip()` nor a counter nor a logger, and no plugin-wide hook touches the Razorpay
+routes. The client IP is used only for sign-in, account, coupon, checkout, form, newsletter, review, alert
+and wp-login limits. Nothing to limit here anyway: the route needs the BFF secret, the order id and key,
+the matching Razorpay order id and an HMAC-SHA256 signature made with the Razorpay key secret, which only
+WordPress holds, so signatures cannot be guessed. The storefront also takes the order only from the
+shopper's own httpOnly `pk_order` cookie. So no BUG-008. The one effect is on this suite: a forced failure of
+that call cannot be aimed at one test, which is why PAY-08 runs in the serial run.
+
+## Scope: wrapped up after checkout and payment
+
+Planned Phase 4 (accounts, wishlist, security, accessibility) was stopped before its tests ran, so none of
+them are in the repo. What is ready for it:
+
+- The fake WordPress already answers the account routes the storefront calls: create account, confirmation
+  link, sign-in (with its limit), forgot and reset password, profile, address book, orders and order detail,
+  guest tracking, wishlist, and review status. Emails are kept for `GET /__test/emails`, and test controls
+  make an order (`POST /__test/order`) or end a customer's sessions (`POST /__test/sessions/revoke`).
+  `npm run check:contracts` checks these replies against the storefront's schemas.
+- Seen while planning, for whoever writes those tests: the honeypot field on Create account is not checked
+  in the storefront. The BFF passes it to WordPress, which answers as usual and does nothing
+  (`includes/account.php`). So "a filled honeypot sends nothing to WordPress" is not true; "nothing happens"
+  is.
+- Bugs found in those areas by reading the code are in `BUGS.md` as "Code only" (BUG-001, BUG-002, BUG-005),
+  and BUG-006 also affects the address book and profile mobile fields.
+
 ## Open questions
 
 1. The 11th coupon try answers like "not found" (400), not 429. BAG-16 asserts that. Is that what you want long
    term?
-2. Do you want the live check on Local as well, the next time it is running? It would add a cart, change one
-   variation's stock and put it back, and create one unpaid order (cancelled afterwards), all logged in the
-   storefront's `docs/CHANGELOG-ops.md`. That needs your go-ahead, because it changes the storefront repo.

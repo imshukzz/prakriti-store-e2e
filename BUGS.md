@@ -5,16 +5,17 @@ Bugs in the Prakriti storefront found while writing these tests. A test that sho
 passed", which is the signal to remove `test.fail()`.
 
 Paths starting `src/` are in `prakriti-storefront/storefront`; paths starting `wordpress/` are in the same
-repo.
+repo. "Code only" means found by reading the code, no test yet: those are in parts of the shop this suite does
+not cover (accounts, accessibility).
 
 | ID      | Title                                                       | Severity | Evidence  |
 | ------- | ----------------------------------------------------------- | -------- | --------- |
-| BUG-001 | Order status wording differs between pages                  | Low      | Phase 3/4 |
-| BUG-002 | Address book and checkout disagree on messages and states   | Low      | Phase 4   |
+| BUG-001 | Order status wording differs between pages                  | Low      | Code only |
+| BUG-002 | Address book and checkout disagree on messages and states   | Low      | Code only |
 | BUG-003 | A pre-order line in the bag says "Only 0 left"              | Medium   | BAG-18    |
 | BUG-004 | `/shop/uncategorized` is a "not found" page with status 200 | Low      | SHOP-18   |
-| BUG-005 | Notify me's title looks like a heading but is not one       | Low      | Phase 4   |
-| BUG-006 | A mobile number typed with 91 becomes a wrong, valid number | Medium   | CHK-04    |
+| BUG-005 | Notify me's title looks like a heading but is not one       | Low      | Code only |
+| BUG-006 | A mobile number typed with 91 becomes a wrong, valid number | High     | CHK-04    |
 | BUG-007 | Focus stays on Pay when the bag changed during checkout     | Low      | CHK-18    |
 
 ---
@@ -37,7 +38,7 @@ repo.
 **Where:** `src/lib/checkout/order.ts` (`STATUS_LABEL`, lines 117-124) and `src/lib/account/status.ts`
 (`ORDER_STATUS`, lines 8-16).
 
-**Evidence:** reported in the brief; tests come with the payment and account phases.
+**Evidence:** found by reading the code, no test yet. The account pages are not covered by this suite.
 
 ---
 
@@ -61,7 +62,7 @@ repo.
   checkout requires exactly 2 (`src/lib/checkout/form.ts` line 76, `^[A-Z]{2}$`). WooCommerce's Indian codes
   are all 2 letters, so a 3-letter code passes the storefront and is refused by WordPress.
 
-**Evidence:** reported in the brief; tests come with the account phase.
+**Evidence:** found by reading the code, no test yet. The account pages are not covered by this suite.
 
 ---
 
@@ -136,8 +137,8 @@ sending the form.
 **Where:** `src/components/product/NotifyMe.tsx` line 99 (the form's title) and line 85 (the title after
 sending).
 
-**Evidence:** seen while writing PDP-08, which finds the title by its words. A test comes with the
-accessibility phase.
+**Evidence:** found by reading the code while writing PDP-08 (which finds the title by its words), no test
+yet. Accessibility is not covered by this suite.
 
 **Possible fix:** an `h2` (or the level that fits under the product heading) with the same class.
 
@@ -145,8 +146,9 @@ accessibility phase.
 
 ## BUG-006 A mobile number typed with 91 becomes a wrong, valid number
 
-**Severity:** Medium. The order is accepted with a mobile number the shopper did not give, and delivery
-updates go to the wrong number. Nothing on screen says so.
+**Severity:** High. The order is accepted with a mobile number the shopper did not give, and nothing on
+screen says so. On a shipped order the courier cannot reach the customer, and delivery updates go to the wrong
+number.
 
 **Steps**
 
