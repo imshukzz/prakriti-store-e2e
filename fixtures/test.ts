@@ -8,11 +8,14 @@
  */
 import { test as base, expect } from '@playwright/test';
 import { BagDrawer } from '../pages/BagDrawer.ts';
+import { BagPage } from '../pages/BagPage.ts';
 import { CheckoutPage } from '../pages/CheckoutPage.ts';
 import { OrderPage } from '../pages/OrderPage.ts';
 import { ProductPage } from '../pages/ProductPage.ts';
+import { SearchOverlay } from '../pages/SearchOverlay.ts';
 import { ShopPage } from '../pages/ShopPage.ts';
 import { SiteHeader } from '../pages/SiteHeader.ts';
+import { Toasts } from '../pages/Toasts.ts';
 import { CLIENT_IP_HEADER } from '../support/env.ts';
 import { FakeRazorpay } from '../support/fake-razorpay.ts';
 import { MockClient } from '../support/mock-client.ts';
@@ -25,6 +28,9 @@ type Fixtures = {
   shop: ShopPage;
   product: ProductPage;
   bag: BagDrawer;
+  bagPage: BagPage;
+  search: SearchOverlay;
+  toasts: Toasts;
   checkout: CheckoutPage;
   order: OrderPage;
 };
@@ -56,6 +62,9 @@ export const test = base.extend<Fixtures>({
   shop: async ({ page }, use) => use(new ShopPage(page)),
   product: async ({ page }, use) => use(new ProductPage(page)),
   bag: async ({ page }, use) => use(new BagDrawer(page)),
+  bagPage: async ({ page }, use) => use(new BagPage(page)),
+  search: async ({ page }, use) => use(new SearchOverlay(page)),
+  toasts: async ({ page }, use) => use(new Toasts(page)),
   checkout: async ({ page }, use) => use(new CheckoutPage(page)),
   order: async ({ page }, use) => use(new OrderPage(page)),
 });

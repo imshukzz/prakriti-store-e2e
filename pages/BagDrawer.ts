@@ -1,23 +1,24 @@
 import type { Locator, Page } from '@playwright/test';
+import { BagLines } from './BagLines.ts';
 
 /**
- * The bag drawer. Every lookup is scoped to the dialog: the backdrop behind it is also a button named
- * "Close bag" (src/components/ui/Overlay.tsx).
+ * The bag drawer (CartDrawer.tsx). Every lookup is scoped to the dialog: the backdrop behind it is also a
+ * button named "Close bag" (src/components/ui/Overlay.tsx).
  */
-export class BagDrawer {
+export class BagDrawer extends BagLines {
   readonly dialog: Locator;
   readonly title: Locator;
   readonly close: Locator;
   readonly checkout: Locator;
+  readonly viewBag: Locator;
 
   constructor(readonly page: Page) {
-    this.dialog = page.getByRole('dialog', { name: /^Your bag/ });
-    this.title = this.dialog.getByRole('heading', { name: /^Your bag \(\d+\)$/ });
-    this.close = this.dialog.getByRole('button', { name: 'Close bag' });
-    this.checkout = this.dialog.getByRole('link', { name: 'Checkout', exact: true });
-  }
-
-  line(name: string): Locator {
-    return this.dialog.getByRole('listitem').filter({ hasText: name });
+    const dialog = page.getByRole('dialog', { name: /^Your bag/ });
+    super(page, dialog, dialog.getByRole('listitem'));
+    this.dialog = dialog;
+    this.title = dialog.getByRole('heading', { name: /^Your bag \(\d+\)$/ });
+    this.close = dialog.getByRole('button', { name: 'Close bag' });
+    this.checkout = dialog.getByRole('link', { name: 'Checkout', exact: true });
+    this.viewBag = dialog.getByRole('link', { name: 'View bag and add a code' });
   }
 }

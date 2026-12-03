@@ -8,8 +8,9 @@ export class SiteHeader {
 
   constructor(readonly page: Page) {
     // "Bag, 1 item" / "Bag, 2 items" (src/components/ui/IconButton.tsx BagPill)
-    this.bagButton = page.getByRole('button', { name: /^Bag, \d+ items?$/ });
-    this.searchButton = page.getByRole('button', { name: 'Search', exact: true });
-    this.menuButton = page.getByRole('button', { name: 'Open menu' });
+    const banner = page.getByRole('banner');
+    this.bagButton = banner.getByRole('button', { name: /^Bag, \d+ items?$/ });
+    this.searchButton = banner.getByRole('button', { name: 'Search', exact: true });
+    this.menuButton = banner.getByRole('button', { name: 'Open menu' });
   }
 }

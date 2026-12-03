@@ -65,4 +65,31 @@ export const CONFIRMATION = {
   totalPaid: 'Total paid',
 } as const;
 
+/** src/lib/cart/messages.ts. `what` is "{name} in {colour}", or just the name for a bag without colours. */
+const what = (name: string, colour = '') => (colour ? `${name} in ${colour}` : name);
+export const BAG_MESSAGES = {
+  soldOutRemoved: (name: string, colour?: string) =>
+    `${what(name, colour)} has sold out, so we removed it from your bag.`,
+  lowered: (n: number, name: string, colour?: string) =>
+    `Only ${n} of ${what(name, colour)} are left, so we changed your quantity to ${n}.`,
+  priceChanged: (name: string, colour: string, from: string, to: string) =>
+    `The price of ${what(name, colour)} changed from ${from} to ${to} since you added it.`,
+  removed: (name: string) => `Removed ${name}`,
+  addCapped: (max: number) => `Only ${max} available, so your bag has the most we can send.`,
+  quantityCapped: (max: number) => `Only ${max} of this colour available.`,
+  savedToWishlist: (name: string) => `Saved ${name} to your wishlist`,
+} as const;
+
+/** Coupon errors: "Enter a discount code." is the browser's; the rest are prakriti-headless's (includes/cart.php). */
+export const COUPON_MESSAGES = {
+  empty: 'Enter a discount code.',
+  notFound: 'We could not find that code. Check the spelling and try again.',
+  expired: 'This code has expired.',
+  minimum: (min: string, add: string) =>
+    `This code needs a subtotal of ${min} or more. Add ${add} to use it.`,
+} as const;
+
+/** src/app/not-found.tsx */
+export const NOT_FOUND_HEADING = 'We cannot find that page';
+
 export { SETTINGS };
