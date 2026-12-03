@@ -2,9 +2,14 @@
 
 [![e2e](https://github.com/imshukzz/prakriti-store-e2e/actions/workflows/e2e.yml/badge.svg)](https://github.com/imshukzz/prakriti-store-e2e/actions/workflows/e2e.yml)
 
-End-to-end tests for Prakriti, a headless WooCommerce shop for handmade hemp and cotton bags. The storefront
-is a Next.js app that talks to WordPress through its own server. These tests drive the real storefront in
-Chromium, Firefox and a Pixel 7, from the shop to a paid order, against a fake WordPress and a fake Razorpay.
+The end-to-end test suite for the Prakriti storefront. Prakriti is a headless WooCommerce shop for hemp and
+cotton bags; its storefront is a Next.js app that talks to WordPress through its own server. These tests drive
+the real storefront in Chromium, Firefox and a Pixel 7, from the shop to a paid order, against a fake
+WordPress and a fake Razorpay.
+
+Storefront version under test in CI: `prakriti-storefront` at commit `1b447b2`, pinned as `STOREFRONT_REF` in
+[`.github/workflows/e2e.yml`](.github/workflows/e2e.yml). Locally, the suite tests whatever is checked out next
+to it.
 
 ## How it works
 

@@ -113,7 +113,7 @@ prakriti-headless:
 
 - **Low stock** at 2 or fewer. prakriti-headless uses `wc_get_low_stock_amount()`: the product's own amount,
   then its parent's, then the option `woocommerce_notify_low_stock_amount`, default 2. No fixture sets its
-  own amount. (The storefront's demo-catalogue import sets 3 on each product; the fixtures follow
+  own amount. (The storefront's catalogue import, `docs/ops/import-demo-catalogue.php`, sets 3 on each product; the fixtures follow
   WooCommerce's default instead.) The low-stock colour, Everyday Hemp Tote in Olive, has 2.
 - **The variation's `low_stock_remaining`** (product page): `in stock && stock !== null && stock <= amount`, as
   `includes/catalog.php` builds it, so a pre-order colour at 0 reports 0 and the page still says "Available to
@@ -199,12 +199,16 @@ that call cannot be aimed at one test, which is why PAY-08 runs in the serial ru
 
 ## CI (`.github/workflows/e2e.yml`)
 
+- Runs on a push or pull request to `main`, or by hand. No schedule.
+- **The storefront is pinned**: both jobs check out `prakriti-storefront` at `STOREFRONT_REF`, one full commit
+  SHA set at the top of the workflow. To test a newer storefront, change that SHA and the version line in the
+  README in the same commit.
 - **checks**: lint, type-check, Prettier, then `check:contracts` against a checkout of the storefront.
 - **e2e**: the storefront is checked out into `storefront-src/` (gitignored) with `STOREFRONT_REPO_TOKEN` and
   built there (`STOREFRONT_IN_PLACE=1`, once per run: the serial run reuses the build). Then
   `test:main`, `test:serial` and `report:merge`, the last two with `if: always()`. The HTML report is an
   artifact for 30 days, and traces of failures too.
-- **pages**: on `main` (push, nightly, manual), the merged report goes to GitHub Pages, pass or fail.
+- **pages**: on `main` (push or a manual run), the merged report goes to GitHub Pages, pass or fail.
 - Without the secret (a fork), the contract check and the tests are skipped and the job summary says so.
 - No pull-request comment (dropped at wrap-up).
 
