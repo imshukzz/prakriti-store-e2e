@@ -1,0 +1,33 @@
+{
+  "name": "prakriti-store-e2e",
+  "version": "0.1.0",
+  "private": true,
+  "description": "End-to-end tests for the Prakriti storefront, run against a fake WordPress.",
+  "type": "module",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "mock": "tsx mock-wp/server.ts",
+    "storefront": "tsx scripts/storefront.ts",
+    "images": "tsx scripts/make-images.ts",
+    "test": "playwright test",
+    "test:smoke": "playwright test --grep @smoke",
+    "report": "playwright show-report",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint . --max-warnings=0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check:contracts": "tsx scripts/check-contracts.ts"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.13.0",
+    "@playwright/test": "1.64.1",
+    "@types/node": "24.19.2",
+    "eslint": "10.15.0",
+    "prettier": "3.9.10",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.74.0"
+  }
+}
