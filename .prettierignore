@@ -6,3 +6,4 @@ blob-report/
 .cache/
 package-lock.json
 mock-wp/fixtures/images/
+storefront-src/

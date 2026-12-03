@@ -9,6 +9,7 @@ export default tseslint.config(
       'playwright-report/',
       'blob-report/',
       '.storefront/',
+      'storefront-src/',
       '.cache/',
     ],
   },

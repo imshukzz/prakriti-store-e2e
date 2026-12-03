@@ -9,3 +9,5 @@ node_modules/
 # The storefront copy that scripts/storefront.ts builds and runs.
 /.storefront/
 *.log
+# The storefront checkout CI uses (STOREFRONT_IN_PLACE=1).
+/storefront-src/
