@@ -79,13 +79,24 @@ Tests that change state every test shares (stock, prices, order status, the next
 - **Customers in the mock** (Phase 3 needed them for CHK-12 and PAY-11): `/auth/login` and `/auth/logout` with
   the plugin's answers and its sign-in limit, `/account/me` and `/account/addresses`, and each customer's own
   cart. `POST /__test/customer` makes a customer for one test, so signed-in tests never share a bag.
-  `support/shortcuts.ts` `signIn()` signs in through the storefront's API; the sign-in page itself is tested
-  in Phase 4.
+  `support/shortcuts.ts` `signIn()` signs in through the storefront's API; the sign-in page itself is not
+  covered.
 - **Pay to order page** gets 20 s instead of the 7 s default: it is several round trips plus Razorpay's script.
   Still a wait for the URL, not a delay. In the first full run, PAY-10 on Firefox took longer than 7 s.
 - **Traces** stay `on-first-retry`, as the brief says. Locally nothing is retried, so no trace is kept; to get
   one, run `npm run test:main -- --trace=retain-on-failure`. Keeping a trace for every test was tried and made
   Firefox time out (see below).
+- `scripts/check-contracts.ts` (`npm run check:contracts`): asks the mock for every reply shape and parses it
+  with the storefront's own zod schemas, then runs the storefront's mapping functions over it. It starts the
+  mock itself if it is not running. Three schemas live in server-only modules that cannot load outside Next
+  (Razorpay session, placed order, India states); those are checked rule for rule by hand. The CI checks job
+  runs it.
+- `mock-wp/revalidate.ts`: after `/__test/stock`, `/__test/price` and `/__test/reset`, the mock sends the
+  storefront the same signed `stock.changed` message prakriti-headless sends, and answers only once the
+  storefront has taken it.
+- `GET /__test/orders`; `GET /__test/calls` also takes `ip=`, so each test sees only its own calls.
+- `support/shortcuts.ts`, `support/catalogue.ts` (questions about the fixtures, so tests work out what to
+  expect instead of repeating numbers).
 
 ## Flaky tests seen
 
@@ -93,18 +104,7 @@ Tests that change state every test shares (stock, prices, order status, the next
 | --------------------- | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Phase 3, runs 2 and 3 | PDP-07 on mobile-chrome                 | After Add to bag: no drawer, bag still 0. Passed 15 times out of 15 alone. With `ProductPage.add()` waiting for the answer and a trace kept, run 3 showed `POST /api/cart/items` answering **400**: Forest Hemp Tote in Forest was sold out. **Cause, in this suite:** a paid order takes stock (as in WooCommerce), and the Phase 3 payment tests bought about 20 Forest Hemp Totes across the three projects, all its stock, so tests that ran late found it sold out. The error toast had gone (4.2 s) before the screenshot. | The payment tests now buy Laptop Sleeve Bag in Slate, whose stock is not managed, so paying never changes what other tests see. `ProductPage.add()` stays: it names the failure at once. |
 | Phase 3, runs 3 and 4 | 2, then 5 different tests, Firefox only | Each hit the 30 s test timeout, some while setting up the page or tearing down the context, in clusters. Infrastructure, not the storefront: it started when local runs began recording a trace for every test (`retain-on-failure`), on top of video, with 6 workers on Windows.                                                                                                                                                                                                                                                | Back to `trace: 'on-first-retry'`.                                                                                                                                                       |
-
-- `scripts/check-contracts.ts` (`npm run check:contracts`): asks the mock for every reply shape and parses it
-  with the storefront's own zod schemas, then runs the storefront's mapping functions over it. It starts the
-  mock itself if it is not running. Three schemas live in server-only modules that cannot load outside Next
-  (Razorpay session, placed order, India states); those are checked rule for rule by hand. The CI lint job
-  will run it (Phase 5).
-- `mock-wp/revalidate.ts`: after `/__test/stock`, `/__test/price` and `/__test/reset`, the mock sends the
-  storefront the same signed `stock.changed` message prakriti-headless sends, and answers only once the
-  storefront has taken it.
-- `GET /__test/orders`; `GET /__test/calls` also takes `ip=`, so each test sees only its own calls.
-- `support/shortcuts.ts`, `support/catalogue.ts` (questions about the fixtures, so tests work out what to
-  expect instead of repeating numbers).
+| Wrap-up check         | Chromium and serial, each test twice    | `npm run test:main -- --project=chromium --repeat-each=2`: 198 of 198. `npm run test:serial -- --repeat-each=2`: 14 of 14. Also one full run of all projects just before: 214 of 214.                                                                                                                                                                                                                                                                                                                                            | None needed. No test failed or passed only on a second try.                                                                                                                              |
 
 ## What the fake WordPress copies, and from where
 
@@ -196,6 +196,17 @@ the matching Razorpay order id and an HMAC-SHA256 signature made with the Razorp
 WordPress holds, so signatures cannot be guessed. The storefront also takes the order only from the
 shopper's own httpOnly `pk_order` cookie. So no BUG-008. The one effect is on this suite: a forced failure of
 that call cannot be aimed at one test, which is why PAY-08 runs in the serial run.
+
+## CI (`.github/workflows/e2e.yml`)
+
+- **checks**: lint, type-check, Prettier, then `check:contracts` against a checkout of the storefront.
+- **e2e**: the storefront is checked out into `storefront-src/` (gitignored) with `STOREFRONT_REPO_TOKEN` and
+  built there (`STOREFRONT_IN_PLACE=1`, once per run: the serial run reuses the build). Then
+  `test:main`, `test:serial` and `report:merge`, the last two with `if: always()`. The HTML report is an
+  artifact for 30 days, and traces of failures too.
+- **pages**: on `main` (push, nightly, manual), the merged report goes to GitHub Pages, pass or fail.
+- Without the secret (a fork), the contract check and the tests are skipped and the job summary says so.
+- No pull-request comment (dropped at wrap-up).
 
 ## Scope: wrapped up after checkout and payment
 
