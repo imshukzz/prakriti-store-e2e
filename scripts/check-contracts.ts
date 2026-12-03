@@ -3,23 +3,38 @@
  * the storefront's own zod schemas (imported from STOREFRONT_DIR), then runs the storefront's mapping
  * functions over them. If the storefront changes a schema, this fails before any browser test does.
  *
- *   npm run mock               (in another terminal)
- *   npm run check:contracts
+ *   npm run check:contracts    (starts the mock itself if it is not running)
  *
  * The schemas use the storefront's "@/..." import alias, so this file re-runs itself under tsx with the
  * storefront's tsconfig.json. Schemas that live in server-only modules (Razorpay session, placed order,
  * India states) cannot be imported outside Next; those replies are checked by hand, rule for rule.
  */
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
+import { setTimeout as delay } from 'node:timers/promises';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { BFF_SECRET, MOCK_DIRECT_URL, STOREFRONT_DIR } from '../support/env.ts';
 
 if (process.env.CONTRACTS_CHILD !== '1') {
+  const healthy = () =>
+    fetch(`${MOCK_DIRECT_URL}/__test/health`).then(
+      (r) => r.ok,
+      () => false,
+    );
+  const mock = (await healthy())
+    ? null
+    : spawn(process.execPath, ['--import', 'tsx', join(import.meta.dirname, '..', 'mock-wp', 'server.ts')], {
+        stdio: 'ignore',
+      });
+  for (let i = 0; mock && !(await healthy()); i++) {
+    if (i > 60) throw new Error('The mock did not start within 15 s');
+    await delay(250);
+  }
   const result = spawnSync(process.execPath, ['--import', 'tsx', import.meta.filename], {
     stdio: 'inherit',
     env: { ...process.env, CONTRACTS_CHILD: '1', TSX_TSCONFIG_PATH: join(STOREFRONT_DIR, 'tsconfig.json') },
   });
+  mock?.kill();
   process.exit(result.status ?? 1);
 }
 
