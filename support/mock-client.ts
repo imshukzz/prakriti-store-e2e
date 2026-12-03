@@ -55,4 +55,24 @@ export class MockClient {
   orders(): Promise<Order[]> {
     return this.send('GET', '/orders');
   }
+
+  /** A customer of this test's own (verified, with Home and Office addresses unless told otherwise). */
+  createCustomer(options: CustomerOptions = {}): Promise<TestCustomer> {
+    return this.send('POST', '/customer', options);
+  }
 }
+
+export type CustomerOptions = {
+  firstName?: string;
+  lastName?: string;
+  verified?: boolean;
+  addresses?: 'none' | 'home' | 'home+office';
+};
+
+export type TestCustomer = {
+  id: number;
+  email: string;
+  password: string;
+  firstName: string;
+  lastName: string;
+};

@@ -57,12 +57,31 @@ export const CHECKOUT_MESSAGES = {
 /** src/components/ui/Field.tsx ErrorSummary */
 export const errorSummaryTitle = (n: number) => `Check ${n} ${n === 1 ? 'field' : 'fields'} to continue`;
 
+/**
+ * The payment alert's words: its title, then one message. From src/lib/checkout/form.ts (declined, closed),
+ * src/components/checkout/CheckoutPage.tsx (offline, noWindow) and src/server/errors.ts (the rest).
+ */
+export const PAYMENT_MESSAGES = {
+  title: 'Payment not completed',
+  declined:
+    'The payment was declined. No money was taken. Try again with another UPI app, card, bank or wallet.',
+  closed: 'You closed the payment window before paying. No money was taken. You can try again.',
+  offline: 'We could not reach the shop. Check your internet connection and try again.',
+  noWindow: 'The payment window could not open. Check your internet connection and try again.',
+  notConfirmed:
+    'We could not confirm this payment yet. If money was taken, we will either confirm your order or refund it. Contact us if you have questions.',
+  rateLimited: 'Please wait a few minutes and try again.',
+} as const;
+
 /** src/components/checkout/Confirmation.tsx */
 export const CONFIRMATION = {
   thanks: (firstName: string) => `Thank you, ${firstName}. Your order is in.`,
   emailLine: (email: string) => `We will email a confirmation to ${email} and send tracking when it ships.`,
   pending: 'Your payment is being confirmed',
+  pendingLine:
+    'Some payment methods take a few minutes. We are holding your bag and will email you as soon as the payment is confirmed.',
   totalPaid: 'Total paid',
+  totalAwaiting: 'Total, awaiting payment',
 } as const;
 
 /** src/lib/cart/messages.ts. `what` is "{name} in {colour}", or just the name for a bag without colours. */

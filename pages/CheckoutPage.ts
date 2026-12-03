@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { CHECKOUT_LABELS } from '../support/test-data.ts';
+import { CHECKOUT_LABELS, PAYMENT_MESSAGES } from '../support/test-data.ts';
 
 export type CheckoutDetails = {
   name: string;
@@ -13,16 +13,24 @@ export type CheckoutDetails = {
   state: string;
 };
 
+type Field = keyof typeof CHECKOUT_LABELS;
+
 /** /checkout. Field ids are fixed in the storefront (co-<field>); labels come from src/lib/checkout/form.ts. */
 export class CheckoutPage {
   readonly heading: Locator;
   readonly errorSummary: Locator;
   readonly notices: Locator;
   readonly paymentSection: Locator;
+  /** "Payment not completed" and its message, in the Payment section. */
   readonly paymentError: Locator;
   readonly terms: Locator;
   readonly newsletter: Locator;
   readonly pay: Locator;
+  readonly savedAddresses: Locator;
+  readonly signedInAs: Locator;
+  readonly policyDialog: Locator;
+  /** Phones: "Show order summary (n items)" / "Hide order summary". */
+  readonly summaryToggle: Locator;
 
   constructor(readonly page: Page) {
     this.heading = page.getByRole('heading', { level: 1 });
@@ -33,19 +41,34 @@ export class CheckoutPage {
     this.terms = page.getByRole('checkbox', { name: /^I agree to the terms and conditions/ });
     this.newsletter = page.getByRole('checkbox', { name: /^Email me about new bags/ });
     this.pay = page.getByRole('button', { name: /^Pay .+ with Razorpay$/ });
+    this.savedAddresses = page.getByRole('radiogroup', { name: 'Saved addresses' });
+    this.signedInAs = page.getByText(/^Signed in as /);
+    this.policyDialog = page.getByRole('dialog');
+    this.summaryToggle = page.getByRole('button', { name: /order summary/ });
   }
 
   async goto(): Promise<void> {
     await this.page.goto('/checkout');
   }
 
-  field(name: keyof typeof CHECKOUT_LABELS): Locator {
+  field(name: Field): Locator {
     return this.page.locator(`#co-${name}`);
   }
 
   /** The message shown under a field (Field.tsx: `<id>-error`). */
-  fieldError(name: keyof typeof CHECKOUT_LABELS): Locator {
+  fieldError(name: Field): Locator {
     return this.page.locator(`#co-${name}-error`);
+  }
+
+  /** The error summary's link for a field: "{Label}: {message}". */
+  errorLink(name: Field): Locator {
+    return this.errorSummary.getByRole('link', {
+      name: new RegExp(`^${CHECKOUT_LABELS[name].replace('.', '\\.')}:`),
+    });
+  }
+
+  savedAddress(title: string): Locator {
+    return this.savedAddresses.getByRole('radio', { name: new RegExp(`^${title}\\b`) });
   }
 
   async fill(details: CheckoutDetails): Promise<void> {
@@ -64,5 +87,10 @@ export class CheckoutPage {
   async agreeAndPay(): Promise<void> {
     await this.terms.check();
     await this.pay.click();
+  }
+
+  /** The payment alert, with its title and the given message. */
+  paymentFailure(message: string): Locator {
+    return this.paymentError.filter({ hasText: PAYMENT_MESSAGES.title }).filter({ hasText: message });
   }
 }
