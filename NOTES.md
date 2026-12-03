@@ -15,8 +15,8 @@ what the fake WordPress assumes. Bugs in the storefront go in `BUGS.md` instead.
 | npm ci | `package.json` or `package-lock.json` changed, or `node_modules` is missing     |
 | build  | any of the above changed, or the build-time settings (`WP_BASE_URL`...) changed |
 
-The hashes live in `.cache/storefront-build.json`. `FORCE_STOREFRONT_BUILD=1` rebuilds anyway. In CI,
-`STOREFRONT_IN_PLACE=1` uses the CI's own checkout as it is.
+The hashes live in `.cache/storefront-build.json`. `FORCE_STOREFRONT_BUILD=1` rebuilds anyway. With
+`STOREFRONT_IN_PLACE=1`, a storefront checkout that belongs to the run is built where it is, not copied.
 
 Next prints "inferred your workspace root" during the build, because `.storefront/` sits inside a repo with its
 own `package-lock.json`. That only affects standalone output tracing, which `next start` does not use.
@@ -48,8 +48,7 @@ Tests that change state every test shares (stock, prices, order status, the next
 - `npm test` (`scripts/run-tests.ts`) runs the main projects (chromium, firefox, mobile-chrome), then the
   serial project whatever the first run gave, each with the blob reporter, then merges both into one HTML
   report (`playwright-report/`) and `test-results/results.json`. It fails if either run failed.
-- `npm run test:main`, `npm run test:serial` and `npm run report:merge` are the three steps on their own. CI
-  runs them as separate steps, the last two with `if: always()`.
+- `npm run test:main`, `npm run test:serial` and `npm run report:merge` are the three steps on their own.
 - `E2E_SERIAL=1` selects the serial project in `playwright.config.ts`; without it only the main projects
   exist. So a bare `npx playwright test` can never run a serial test next to the others.
 - Each run keeps its own traces and screenshots (`test-results/main`, `test-results/serial`).
@@ -89,8 +88,8 @@ Tests that change state every test shares (stock, prices, order status, the next
 - `scripts/check-contracts.ts` (`npm run check:contracts`): asks the mock for every reply shape and parses it
   with the storefront's own zod schemas, then runs the storefront's mapping functions over it. It starts the
   mock itself if it is not running. Three schemas live in server-only modules that cannot load outside Next
-  (Razorpay session, placed order, India states); those are checked rule for rule by hand. The CI checks job
-  runs it.
+  (Razorpay session, placed order, India states); those are checked rule for rule by hand. It runs locally
+  only, since it needs the storefront.
 - `mock-wp/revalidate.ts`: after `/__test/stock`, `/__test/price` and `/__test/reset`, the mock sends the
   storefront the same signed `stock.changed` message prakriti-headless sends, and answers only once the
   storefront has taken it.
@@ -197,20 +196,22 @@ WordPress holds, so signatures cannot be guessed. The storefront also takes the 
 shopper's own httpOnly `pk_order` cookie. So no BUG-008. The one effect is on this suite: a forced failure of
 that call cannot be aimed at one test, which is why PAY-08 runs in the serial run.
 
-## CI (`.github/workflows/e2e.yml`)
+## CI (`.github/workflows/lint.yml`)
 
-- Runs on a push or pull request to `main`, or by hand. No schedule.
-- **The storefront is pinned**: both jobs check out `prakriti-storefront` at `STOREFRONT_REF`, one full commit
-  SHA set at the top of the workflow. To test a newer storefront, change that SHA and the version line in the
-  README in the same commit.
-- **checks**: lint, type-check, Prettier, then `check:contracts` against a checkout of the storefront.
-- **e2e**: the storefront is checked out into `storefront-src/` (gitignored) with `STOREFRONT_REPO_TOKEN` and
-  built there (`STOREFRONT_IN_PLACE=1`, once per run: the serial run reuses the build). Then
-  `test:main`, `test:serial` and `report:merge`, the last two with `if: always()`. The HTML report is an
-  artifact for 30 days, and traces of failures too.
-- **pages**: on `main` (push or a manual run), the merged report goes to GitHub Pages, pass or fail.
-- Without the secret (a fork), the contract check and the tests are skipped and the job summary says so.
-- No pull-request comment (dropped at wrap-up).
+- Lint, type-check and Prettier only, on a push or pull request to `main`, or by hand. No schedule. The
+  badge says "lint", so nobody reads it as the tests passing.
+- The end-to-end tests and `check:contracts` need the storefront, which is a private repo, so they run locally
+  only.
+
+## Published report (`gh-pages`)
+
+- https://imshukzz.github.io/prakriti-store-e2e/ is `playwright-report/` from one full local run (`npm test`),
+  committed alone on the `gh-pages` branch with an empty `.nojekyll`. Pages serves that branch as it is.
+- To publish a newer run: `npm test`, then replace everything on `gh-pages` with the new `playwright-report/`
+  and `.nojekyll`, and update the "Latest report" line in the README (date, storefront commit, result).
+- The report keeps the location of each `test.fail()` note as an absolute path on the machine that ran it.
+  Before publishing, that folder prefix is removed from the report data inside `index.html`, so only paths
+  relative to this repo are published.
 
 ## Scope: wrapped up after checkout and payment
 

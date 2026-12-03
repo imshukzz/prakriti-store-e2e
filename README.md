@@ -1,15 +1,14 @@
 # prakriti-store-e2e
 
-[![e2e](https://github.com/imshukzz/prakriti-store-e2e/actions/workflows/e2e.yml/badge.svg)](https://github.com/imshukzz/prakriti-store-e2e/actions/workflows/e2e.yml)
+[![lint](https://github.com/imshukzz/prakriti-store-e2e/actions/workflows/lint.yml/badge.svg)](https://github.com/imshukzz/prakriti-store-e2e/actions/workflows/lint.yml)
 
 The end-to-end test suite for the Prakriti storefront. Prakriti is a headless WooCommerce shop for hemp and
 cotton bags; its storefront is a Next.js app that talks to WordPress through its own server. These tests drive
 the real storefront in Chromium, Firefox and a Pixel 7, from the shop to a paid order, against a fake
 WordPress and a fake Razorpay.
 
-Storefront version under test in CI: `prakriti-storefront` at commit `1b447b2`, pinned as `STOREFRONT_REF` in
-[`.github/workflows/e2e.yml`](.github/workflows/e2e.yml). Locally, the suite tests whatever is checked out next
-to it.
+The end-to-end tests run locally against the storefront, which is a private repo. CI runs only lint, type
+checks and formatting, so its badge says "lint", not that the tests pass.
 
 ## How it works
 
@@ -91,7 +90,9 @@ serial ones, so it can never run a serial test next to the others.
 
 ## Latest report
 
-The HTML report of the latest run on `main`: https://imshukzz.github.io/prakriti-store-e2e/
+https://imshukzz.github.io/prakriti-store-e2e/ is the HTML report of a full local run (`npm test`) against
+`prakriti-storefront` at commit `1b447b2`, on 3 December 2026: 214 of 214 runs passed, counting the
+`test.fail()` tests that show the known bugs.
 
 ## More
 
