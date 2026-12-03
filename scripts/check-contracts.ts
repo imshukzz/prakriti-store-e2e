@@ -51,6 +51,7 @@ const settings = await load('lib/content/settings-schema.ts');
 const faq = await load('lib/content/faq.ts');
 const catalogMap = await load('lib/catalog/map.ts');
 const cartMap = await load('lib/cart/map.ts');
+const account = await load('lib/account/view.ts');
 
 let failures = 0;
 async function check(name: string, run: () => Promise<void>) {
@@ -68,12 +69,14 @@ function assert(condition: unknown, message: string): asserts condition {
 }
 
 let cartToken = '';
+let bearer = '';
 async function wp(path: string, init: { method?: string; body?: unknown } = {}): Promise<unknown> {
   const res = await fetch(`${MOCK_DIRECT_URL}/wp-json${path}`, {
     method: init.method ?? 'GET',
     headers: {
       'X-Prakriti-BFF': BFF_SECRET,
       ...(cartToken ? { 'Cart-Token': cartToken } : {}),
+      ...(bearer ? { Authorization: `Bearer ${bearer}` } : {}),
       ...(init.body ? { 'Content-Type': 'application/json' } : {}),
     },
     body: init.body ? JSON.stringify(init.body) : undefined,
@@ -193,6 +196,26 @@ await check('razorpay session (rules of server/razorpay.ts sessionSchema)', asyn
     'prefill: name, email, contact strings',
   );
 });
+
+await check(
+  'sign-in (rules of server/schemas.ts signInResponseSchema), profile and address book',
+  async () => {
+    cartToken = '';
+    const session = (await wp(`${PLUGIN}/auth/login`, {
+      method: 'POST',
+      body: { username: 'asha@example.test', password: 'Himalaya-Trail-42' },
+    })) as Record<string, unknown>;
+    assert(typeof session.token === 'string' && /^[a-f0-9]{24}\.[a-f0-9]{64}$/.test(session.token), 'token');
+    assert(Number.isInteger(session.expires) && Number.isInteger(session.user_id), 'expires, user_id');
+    bearer = session.token;
+    account.profileSchema!.parse(await wp(`${PLUGIN}/account/me`));
+    account.addressBookSchema!.parse(await wp(`${PLUGIN}/account/addresses`));
+    // The customer's own cart, read with the Bearer token only, as the storefront does at sign-in.
+    storeCart.storeCartSchema!.parse(await wp(`${STORE}/cart`));
+    assert(cartToken !== '', 'a Cart-Token for the customer cart');
+    bearer = '';
+  },
+);
 
 await check('india states (rules of server/checkout.ts statesSchema)', async () => {
   const states = (await wp(`${PLUGIN}/checkout/states`)) as Record<string, unknown>;
