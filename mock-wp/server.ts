@@ -115,7 +115,10 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
   const lower = path.toLowerCase();
   // The Store API lock and the member routes' permission check answer 403 prakriti_bff_required; the other
   // plugin routes use a plain permission callback, which WordPress answers with 401 rest_forbidden.
-  if ((lower.startsWith('/wp-json/wc/store') || lower.startsWith('/wp-json/prakriti/v1/account')) && !bff) {
+  const member = ['/wp-json/prakriti/v1/account', '/wp-json/prakriti/v1/reviews'].some((p) =>
+    lower.startsWith(p),
+  );
+  if ((lower.startsWith('/wp-json/wc/store') || member) && !bff) {
     reply = wpError('prakriti_bff_required', 'This API is not available.', 403);
   } else if (lower.startsWith('/wp-json/prakriti/v1') && !bff) {
     reply = wpError('rest_forbidden', 'Sorry, you are not allowed to do that.', 401);

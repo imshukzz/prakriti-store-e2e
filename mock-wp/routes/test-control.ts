@@ -2,10 +2,20 @@
  * Test-only routes under /__test. server.ts answers them only with the x-test-control header, and the
  * storefront never calls them (it only knows /wp-json).
  */
+import { randomBytes } from 'node:crypto';
 import { HOME_ADDRESS, OFFICE_ADDRESS } from '../fixtures/customers.ts';
 import { bodyObject, int, ok, str, wpError, type Router } from '../http.ts';
 import { allProductIds, sendStockChanged } from '../revalidate.ts';
-import { customerFrom, exhaust, purchasable, reset, state, type OrderStatus } from '../state.ts';
+import {
+  customerByEmail,
+  customerFrom,
+  exhaust,
+  purchasable,
+  reset,
+  state,
+  type OrderStatus,
+} from '../state.ts';
+import { revokeAll } from './auth.ts';
 
 const LIMITS: Record<string, number> = { coupon: 10, checkout: 10 };
 const STATUSES: OrderStatus[] = [
@@ -134,6 +144,82 @@ export function testControlRoutes(r: Router): void {
 
   r.get('/__test/orders', () => ok([...state.orders.values()]));
 
-  // Captured emails arrive with the account tests (Phase 4).
-  r.get('/__test/emails', () => ok([]));
+  /**
+   * A paid order of one Laptop Sleeve Bag in Slate (stock not managed), for tests about orders rather than
+   * checkout. { email, customerId?, status? (default processing) }. Answers { id, key, number }.
+   */
+  r.post('/__test/order', (ctx) => {
+    const b = bodyObject(ctx);
+    const customer = state.customers.get(int(b.customerId) ?? -1) ?? null;
+    const email = customer?.email ?? str(b.email);
+    const status = (str(b.status) || 'processing') as OrderStatus;
+    if (!email || !STATUSES.includes(status))
+      return wpError('mock_bad_request', 'Send { email or customerId, status? }', 400);
+    const item = purchasable(1131)!;
+    const id = state.nextOrderId++;
+    const total = item.product.price * 100;
+    const [first = 'Asha', ...rest] = (
+      customer ? `${customer.firstName} ${customer.lastName}` : 'Asha Rao'
+    ).split(' ');
+    const address = {
+      first_name: first,
+      last_name: rest.join(' '),
+      company: '',
+      address_1: HOME_ADDRESS.house,
+      address_2: HOME_ADDRESS.area,
+      city: HOME_ADDRESS.city,
+      state: HOME_ADDRESS.state,
+      postcode: HOME_ADDRESS.pin,
+      country: 'IN',
+      phone: HOME_ADDRESS.mobile,
+    };
+    const order = {
+      id,
+      key: `wc_order_Test${id}${randomBytes(4).toString('hex')}`,
+      status,
+      customerId: customer?.id ?? null,
+      cartToken: '',
+      email,
+      billing: { ...address, email },
+      shipping: address,
+      landmark: '',
+      newsletter: false,
+      lines: [
+        {
+          line: state.nextLineId++,
+          id: item.id,
+          productId: item.product.id,
+          name: item.product.name,
+          slug: item.product.slug,
+          colour: 'Slate',
+          quantity: 1,
+          total,
+          image: null,
+        },
+      ],
+      coupons: [],
+      totals: { subtotal: total, discount: 0, shipping: 0, total },
+      paymentMethod: 'upi',
+      razorpayOrderId: `order_Test${id}`,
+      razorpayPaymentId: `pay_Test${id}`,
+      dateCreated: new Date().toISOString().replace(/\.\d{3}Z$/, '+00:00'),
+      cartHash: '',
+    };
+    state.orders.set(id, order);
+    return ok({ id, key: order.key, number: String(id) });
+  });
+
+  /** { email }: ends every session of that customer, as a password reset elsewhere would. */
+  r.post('/__test/sessions/revoke', (ctx) => {
+    const customer = customerByEmail(str(bodyObject(ctx).email));
+    if (!customer) return wpError('mock_bad_request', 'Unknown customer.', 400);
+    revokeAll(customer.id);
+    return ok({ revoked: true });
+  });
+
+  /** Emails the mock "sent", oldest first; ?to= keeps one recipient's. */
+  r.get('/__test/emails', (ctx) => {
+    const to = ctx.query.get('to')?.toLowerCase();
+    return ok(state.emails.filter((e) => !to || e.to.toLowerCase() === to));
+  });
 }

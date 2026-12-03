@@ -124,6 +124,8 @@ export type SavedAddress = {
 
 export type Customer = {
   id: number;
+  /** WordPress's user_login: random for storefront accounts ("pk" + hex), used in reset links. */
+  login: string;
   email: string;
   password: string;
   firstName: string;
@@ -132,6 +134,18 @@ export type Customer = {
   verified: boolean;
   marketing: boolean;
   addresses: SavedAddress[];
+  /** Newest first, one entry per colour, at most 50 (includes/wishlist.php). */
+  wishlist: { product_id: number; item_id: number; added: number }[];
+};
+
+/** An email the mock "sent": kept for GET /__test/emails, never delivered. */
+export type Email = {
+  at: string;
+  to: string;
+  kind: 'verify' | 'exists' | 'welcome' | 'reset';
+  subject: string;
+  /** The storefront link in it, if any. */
+  link: string | null;
 };
 
 const hex = (seed: string, length: number) =>
@@ -156,6 +170,7 @@ export function savedAddress(customerId: number, index: number, a: AddressFixtur
 export function customerFrom(id: number, c: CustomerFixture): Customer {
   return {
     id,
+    login: `pk${hex(`login-${id}-${c.email}`, 16)}`,
     email: c.email,
     password: c.password,
     firstName: c.firstName,
@@ -164,6 +179,7 @@ export function customerFrom(id: number, c: CustomerFixture): Customer {
     verified: c.verified,
     marketing: false,
     addresses: c.addresses.map((a, i) => savedAddress(id, i, a)),
+    wishlist: [],
   };
 }
 
@@ -252,6 +268,11 @@ function freshState() {
     sessions: new Map<string, { customerId: number; expires: number }>(),
     /** Each customer's own cart, by customer id: WooCommerce keeps it with the account. */
     customerCarts: new Map<number, string>(),
+    /** Email confirmation links: selector -> customer, verifier and expiry (24 h, single use). */
+    verifyTokens: new Map<string, { customerId: number; verifier: string; expires: number }>(),
+    /** Password reset keys, by user_login (60 min, single use, as WordPress keeps them). */
+    resetKeys: new Map<string, { key: string; expires: number }>(),
+    emails: [] as Email[],
     /** Attempt counters, as prakriti_headless_bump() keeps them: count and the start of the window. */
     limits: new Map<string, { count: number; since: number }>(),
     calls: [] as Call[],
