@@ -1,0 +1,140 @@
+name: e2e
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '30 21 * * *' # 03:00 in India
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Lint, types, format, contracts
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # Forks (and a repo without the secret) cannot read the private storefront: those steps are skipped.
+      HAS_STOREFRONT: ${{ secrets.STOREFRONT_REPO_TOKEN != '' }}
+      STOREFRONT_DIR: storefront-src/storefront
+    outputs:
+      has_storefront: ${{ steps.flag.outputs.has }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run format:check
+
+      - id: flag
+        run: echo "has=$HAS_STOREFRONT" >> "$GITHUB_OUTPUT"
+      - name: Note the skipped steps
+        if: env.HAS_STOREFRONT != 'true'
+        run: |
+          echo "STOREFRONT_REPO_TOKEN is not set (a fork, or the secret is missing)." >> "$GITHUB_STEP_SUMMARY"
+          echo "The contract check and the end-to-end tests were skipped." >> "$GITHUB_STEP_SUMMARY"
+      - name: Check out the storefront
+        if: env.HAS_STOREFRONT == 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: imshukzz/prakriti-storefront
+          token: ${{ secrets.STOREFRONT_REPO_TOKEN }}
+          path: storefront-src
+      - name: Install the storefront's packages (its zod schemas)
+        if: env.HAS_STOREFRONT == 'true'
+        working-directory: storefront-src/storefront
+        run: npm ci --no-audit --no-fund
+      - name: Check the fake WordPress against the storefront's schemas
+        if: env.HAS_STOREFRONT == 'true'
+        run: npm run check:contracts
+
+  e2e:
+    name: End-to-end tests
+    needs: checks
+    if: needs.checks.outputs.has_storefront == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      STOREFRONT_DIR: storefront-src/storefront
+      # The checkout belongs to this run, so the storefront is built in it rather than copied.
+      STOREFRONT_IN_PLACE: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check out the storefront
+        uses: actions/checkout@v4
+        with:
+          repository: imshukzz/prakriti-storefront
+          token: ${{ secrets.STOREFRONT_REPO_TOKEN }}
+          path: storefront-src
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            storefront-src/storefront/package-lock.json
+      - run: npm ci
+      - name: Install the storefront's packages
+        working-directory: storefront-src/storefront
+        run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium firefox
+
+      # The first run builds the storefront (a few minutes); the serial run reuses the build.
+      - name: Main tests (Chromium, Firefox, Pixel 7)
+        run: npm run test:main
+      - name: Serial tests
+        if: always()
+        run: npm run test:serial
+      - name: Merge the reports
+        if: always()
+        run: npm run report:merge
+
+      - name: Upload the HTML report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 30
+      - name: Upload traces and screenshots of failures
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: test-results/
+          retention-days: 30
+      - name: Prepare the report for GitHub Pages
+        if: always() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: playwright-report/
+
+  pages:
+    name: Publish the report
+    needs: e2e
+    if: always() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && (needs.e2e.result == 'success' || needs.e2e.result == 'failure')
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
