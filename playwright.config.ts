@@ -24,8 +24,9 @@ export default defineConfig({
     video: 'retain-on-failure',
   },
   projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'], ...desktop }, grepInvert: /@serial/ },
-    { name: 'firefox', use: { ...devices['Desktop Firefox'], ...desktop }, grepInvert: /@serial/ },
+    // @mobile tests need a phone layout (filter drawer, sticky Add to bag), so only mobile-chrome runs them.
+    { name: 'chromium', use: { ...devices['Desktop Chrome'], ...desktop }, grepInvert: /@serial|@mobile/ },
+    { name: 'firefox', use: { ...devices['Desktop Firefox'], ...desktop }, grepInvert: /@serial|@mobile/ },
     {
       name: 'mobile-chrome',
       use: { ...devices['Pixel 7'] },
