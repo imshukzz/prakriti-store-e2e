@@ -183,20 +183,39 @@ function newCart(customerId: number | null): Cart {
 }
 
 /**
- * WooCommerce lowers a line to the stock left when it loads the cart (Store API normalize_cart). The quantity
- * the shopper chose stays, so the storefront can say what changed.
+ * Every Store API cart route loads the cart and then calls normalize_cart(), which sets each line to the
+ * nearest quantity within its limits (WooCommerce 11.3.0, Routes/V1/AbstractCartRoute.php line 225,
+ * Utilities/CartController.php normalize_cart, QuantityLimits.php normalize_cart_item_quantity). So a line
+ * above the stock left is lowered to it on the next read. The quantity the shopper chose stays
+ * (prakriti-headless records it only on add-item and update-item), so the storefront can say what changed.
  */
 function normalise(cart: Cart): void {
   for (const line of cart.lines) {
-    const s = stockOf(line.id);
-    if (s.stock !== null && !s.backorders && s.stock > 0 && line.quantity > s.stock) line.quantity = s.stock;
+    const max = maxQuantity(stockOf(line.id));
+    if (line.quantity > max) line.quantity = max;
   }
 }
 
 /**
- * The cart for this request. Reads start a new cart when the token is missing or unknown; writes need a
- * cart WooCommerce knows (it answers "missing nonce" otherwise). A signed-in customer's cart answers only
- * with that customer's login (prakriti-headless).
+ * WooCommerce's cart hash (WC_Cart::get_cart_hash): changes with the items, quantities, prices and coupons.
+ * An unpaid order is reused only while its cart hash matches the cart's.
+ */
+function cartHash(cart: Cart): string {
+  const shape = {
+    lines: cart.lines.map((l) => [l.id, l.quantity, priceOf(l.id)]),
+    coupons: [...cart.coupons].sort(),
+    total: cartTotals(cart).total,
+  };
+  return createHash('md5').update(JSON.stringify(shape)).digest('hex');
+}
+
+/**
+ * The cart for this request.
+ * - A Cart-Token WooCommerce knows: that cart. A customer's cart answers only with that customer's login
+ *   (prakriti-headless: 403 prakriti_cart_token_forbidden).
+ * - No usable token, signed in: the customer's own cart, kept with the account (the storefront reads it this
+ *   way at sign-in, before copying the guest bag in).
+ * - No usable token, guest: reads start a new cart; writes are refused ("missing nonce").
  */
 function loadCart(ctx: Ctx, write: boolean): Cart | Reply {
   const customerId = currentCustomerId(ctx);
@@ -208,6 +227,16 @@ function loadCart(ctx: Ctx, write: boolean): Cart | Reply {
     normalise(cart);
     return cart;
   }
+  if (customerId && !write) {
+    const own = state.carts.get(state.customerCarts.get(customerId) ?? '');
+    if (own) {
+      normalise(own);
+      return own;
+    }
+    const created = newCart(customerId);
+    state.customerCarts.set(customerId, created.token);
+    return created;
+  }
   if (write) {
     return wpError(
       'woocommerce_rest_missing_nonce',
@@ -215,7 +244,7 @@ function loadCart(ctx: Ctx, write: boolean): Cart | Reply {
       401,
     );
   }
-  return newCart(customerId);
+  return newCart(null);
 }
 
 const isReply = (x: Cart | Reply): x is Reply => !('token' in x && 'lines' in x);
@@ -531,9 +560,18 @@ function checkout(ctx: Ctx): Reply {
     };
   });
 
-  // WooCommerce reuses the session's unpaid order and brings it up to date with the cart.
+  /*
+   * The session's order is reused (and brought up to date) only while it needs payment and its cart hash
+   * matches the cart; otherwise WooCommerce creates a new order and leaves the old one as it was
+   * (WooCommerce 11.3.0, Utilities/DraftOrderTrait.php is_valid_draft_order, Routes/V1/Checkout.php
+   * create_or_update_draft_order). The storefront cancels a stale one first through /checkout/release.
+   */
+  const hash = cartHash(cart);
   const draft = cart.draftOrderId ? state.orders.get(cart.draftOrderId) : undefined;
-  const reuse = draft && draft.status === 'pending' ? draft : undefined;
+  const reuse =
+    draft && (draft.status === 'pending' || draft.status === 'failed') && draft.cartHash === hash
+      ? draft
+      : undefined;
   const order: Order = {
     id: reuse?.id ?? state.nextOrderId++,
     key: reuse?.key ?? orderKey(),
@@ -549,12 +587,12 @@ function checkout(ctx: Ctx): Reply {
     coupons: [...cart.coupons],
     totals: { subtotal: totals.items, discount: totals.discount, shipping: 0, total: totals.total },
     paymentMethod: '',
+    // Same cart hash, so the same total: the Razorpay order stays valid.
     razorpayOrderId: reuse?.razorpayOrderId ?? null,
     razorpayPaymentId: null,
     dateCreated: reuse?.dateCreated ?? atom(new Date()),
+    cartHash: hash,
   };
-  // A Razorpay order is for one amount: a new total needs a new one.
-  if (reuse && reuse.totals.total !== order.totals.total) order.razorpayOrderId = null;
   state.orders.set(order.id, order);
   cart.draftOrderId = order.id;
 

@@ -13,6 +13,8 @@ import { basename, join } from 'node:path';
 import { timingSafeEqual } from 'node:crypto';
 import { BFF_SECRET, MOCK_PORT, TEST_CONTROL_HEADER } from '../support/env.ts';
 import { Router, wpError, type Ctx, type Reply } from './http.ts';
+import { accountRoutes } from './routes/account.ts';
+import { authRoutes } from './routes/auth.ts';
 import { checkoutRoutes } from './routes/checkout.ts';
 import { contentRoutes } from './routes/content.ts';
 import { razorpayRoutes } from './routes/razorpay.ts';
@@ -25,6 +27,8 @@ const MAX_CALLS = 5000;
 
 const wordpress = new Router();
 storeApiRoutes(wordpress);
+authRoutes(wordpress);
+accountRoutes(wordpress);
 checkoutRoutes(wordpress);
 razorpayRoutes(wordpress);
 contentRoutes(wordpress);
@@ -109,7 +113,9 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
 
   let reply: Reply;
   const lower = path.toLowerCase();
-  if (lower.startsWith('/wp-json/wc/store') && !bff) {
+  // The Store API lock and the member routes' permission check answer 403 prakriti_bff_required; the other
+  // plugin routes use a plain permission callback, which WordPress answers with 401 rest_forbidden.
+  if ((lower.startsWith('/wp-json/wc/store') || lower.startsWith('/wp-json/prakriti/v1/account')) && !bff) {
     reply = wpError('prakriti_bff_required', 'This API is not available.', 403);
   } else if (lower.startsWith('/wp-json/prakriti/v1') && !bff) {
     reply = wpError('rest_forbidden', 'Sorry, you are not allowed to do that.', 401);

@@ -2,6 +2,7 @@
  * Everything the fake WordPress remembers, in memory. `reset()` puts it back to the fixtures.
  * Amounts are paise (WooCommerce's minor units) throughout.
  */
+import { createHash } from 'node:crypto';
 import {
   LOW_STOCK_AMOUNT,
   PRODUCTS,
@@ -9,6 +10,7 @@ import {
   type ProductFixture,
   type VariationFixture,
 } from './fixtures/catalogue.ts';
+import { CUSTOMERS, type AddressFixture, type CustomerFixture } from './fixtures/customers.ts';
 
 export type StockEntry = { stock: number | null; backorders: boolean };
 
@@ -86,6 +88,8 @@ export type Order = {
   razorpayOrderId: string | null;
   razorpayPaymentId: string | null;
   dateCreated: string;
+  /** The cart hash at checkout: WooCommerce reuses an unpaid order only while it still matches. */
+  cartHash: string;
 };
 
 export type Call = {
@@ -103,6 +107,119 @@ export type Call = {
 
 export type FailNext = { route: string; status: number };
 
+export type SavedAddress = {
+  /** 12 hex characters, as prakriti-headless makes them. */
+  id: string;
+  label: string;
+  name: string;
+  mobile: string;
+  house: string;
+  area: string;
+  landmark: string;
+  city: string;
+  state: string;
+  pin: string;
+  is_default: boolean;
+};
+
+export type Customer = {
+  id: number;
+  email: string;
+  password: string;
+  firstName: string;
+  lastName: string;
+  mobile: string;
+  verified: boolean;
+  marketing: boolean;
+  addresses: SavedAddress[];
+};
+
+const hex = (seed: string, length: number) =>
+  createHash('sha256').update(seed).digest('hex').slice(0, length);
+
+export function savedAddress(customerId: number, index: number, a: AddressFixture): SavedAddress {
+  return {
+    id: hex(`address-${customerId}-${index}-${a.label}`, 12),
+    label: a.label,
+    name: a.name,
+    mobile: a.mobile,
+    house: a.house,
+    area: a.area,
+    landmark: a.landmark,
+    city: a.city,
+    state: a.state,
+    pin: a.pin,
+    is_default: a.isDefault,
+  };
+}
+
+export function customerFrom(id: number, c: CustomerFixture): Customer {
+  return {
+    id,
+    email: c.email,
+    password: c.password,
+    firstName: c.firstName,
+    lastName: c.lastName,
+    mobile: c.mobile,
+    verified: c.verified,
+    marketing: false,
+    addresses: c.addresses.map((a, i) => savedAddress(id, i, a)),
+  };
+}
+
+/** A paid order placed before the run, for a customer with `pastOrder` (an order that is someone else's). */
+function pastOrder(id: number, customer: Customer): Order {
+  const address = customer.addresses.find((a) => a.is_default) ?? customer.addresses[0];
+  const product = PRODUCTS[0]!;
+  const variation = product.variations[0]!;
+  const [first = '', ...rest] = (address?.name ?? customer.firstName).split(/\s+/);
+  const wc: Address = {
+    first_name: first,
+    last_name: rest.join(' '),
+    company: '',
+    address_1: address?.house ?? '',
+    address_2: address?.area ?? '',
+    city: address?.city ?? '',
+    state: address?.state ?? '',
+    postcode: address?.pin ?? '',
+    country: 'IN',
+    phone: address?.mobile ?? customer.mobile,
+  };
+  const total = product.price * 100;
+  return {
+    id,
+    key: `wc_order_Past${id}${hex(`order-${id}`, 8)}`,
+    status: 'processing',
+    customerId: customer.id,
+    cartToken: '',
+    email: customer.email,
+    billing: { ...wc, email: customer.email },
+    shipping: wc,
+    landmark: address?.landmark ?? '',
+    newsletter: false,
+    lines: [
+      {
+        line: 1,
+        id: variation.id,
+        productId: product.id,
+        name: product.name,
+        slug: product.slug,
+        colour: variation.colour[0]!.toUpperCase() + variation.colour.slice(1),
+        quantity: 1,
+        total,
+        image: null,
+      },
+    ],
+    coupons: [],
+    totals: { subtotal: total, discount: 0, shipping: 0, total },
+    paymentMethod: 'upi',
+    razorpayOrderId: `order_Past${id}`,
+    razorpayPaymentId: `pay_Past${id}`,
+    dateCreated: '2026-11-02T10:00:00+00:00',
+    cartHash: '',
+  };
+}
+
 function freshState() {
   const stock = new Map<number, StockEntry>();
   for (const p of PRODUCTS) {
@@ -112,20 +229,38 @@ function freshState() {
       stock.set(p.id, { stock: p.stock ?? null, backorders: false });
     }
   }
+  const customers = new Map<number, Customer>();
+  const orders = new Map<number, Order>();
+  let nextCustomerId = 201;
+  let nextPastOrderId = 4001;
+  for (const fixture of CUSTOMERS) {
+    const customer = customerFrom(nextCustomerId++, fixture);
+    customers.set(customer.id, customer);
+    if (fixture.pastOrder) orders.set(nextPastOrderId, pastOrder(nextPastOrderId++, customer));
+  }
   return {
     stock,
     /** Prices changed through /__test/price, by purchasable id. */
     prices: new Map<number, number>(),
     carts: new Map<string, Cart>(),
-    orders: new Map<number, Order>(),
+    orders,
     nextOrderId: 5001,
     nextLineId: 1,
+    customers,
+    nextCustomerId,
+    /** Sign-in tokens ("<24 hex>.<64 hex>") to customer and expiry (ms). */
+    sessions: new Map<string, { customerId: number; expires: number }>(),
+    /** Each customer's own cart, by customer id: WooCommerce keeps it with the account. */
+    customerCarts: new Map<number, string>(),
     /** Attempt counters, as prakriti_headless_bump() keeps them: count and the start of the window. */
     limits: new Map<string, { count: number; since: number }>(),
     calls: [] as Call[],
     failNext: [] as FailNext[],
   };
 }
+
+export const customerByEmail = (email: string): Customer | undefined =>
+  [...state.customers.values()].find((c) => c.email.toLowerCase() === email.trim().toLowerCase());
 
 export let state = freshState();
 

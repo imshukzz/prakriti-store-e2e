@@ -2,9 +2,10 @@
  * Test-only routes under /__test. server.ts answers them only with the x-test-control header, and the
  * storefront never calls them (it only knows /wp-json).
  */
+import { HOME_ADDRESS, OFFICE_ADDRESS } from '../fixtures/customers.ts';
 import { bodyObject, int, ok, str, wpError, type Router } from '../http.ts';
 import { allProductIds, sendStockChanged } from '../revalidate.ts';
-import { exhaust, purchasable, reset, state, type OrderStatus } from '../state.ts';
+import { customerFrom, exhaust, purchasable, reset, state, type OrderStatus } from '../state.ts';
 
 const LIMITS: Record<string, number> = { coupon: 10, checkout: 10 };
 const STATUSES: OrderStatus[] = [
@@ -19,6 +20,39 @@ const STATUSES: OrderStatus[] = [
 
 export function testControlRoutes(r: Router): void {
   r.get('/__test/health', () => ok({ ok: true }));
+
+  /**
+   * A customer of the test's own, so parallel tests never share a bag or an address book.
+   * { firstName?, lastName?, verified? (default true), addresses?: 'none' | 'home' | 'home+office' (default) }
+   * Answers { id, email, password, firstName, lastName }.
+   */
+  r.post('/__test/customer', (ctx) => {
+    const b = bodyObject(ctx);
+    const id = state.nextCustomerId++;
+    const firstName = str(b.firstName) || 'Asha';
+    const lastName = str(b.lastName) || 'Rao';
+    const name = `${firstName} ${lastName}`;
+    const addresses =
+      b.addresses === 'none'
+        ? []
+        : b.addresses === 'home'
+          ? [{ ...HOME_ADDRESS, name }]
+          : [
+              { ...HOME_ADDRESS, name },
+              { ...OFFICE_ADDRESS, name },
+            ];
+    const customer = customerFrom(id, {
+      email: `shopper-${id}@example.test`,
+      password: `Test-Password-${id}`,
+      firstName,
+      lastName,
+      mobile: HOME_ADDRESS.mobile,
+      verified: b.verified !== false,
+      addresses,
+    });
+    state.customers.set(id, customer);
+    return ok({ id, email: customer.email, password: customer.password, firstName, lastName });
+  });
 
   /**
    * Everything back to the fixtures, then the storefront's catalogue caches are expired. Wipes every cart
