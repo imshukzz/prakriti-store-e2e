@@ -13,6 +13,9 @@ repo.
 | BUG-002 | Address book and checkout disagree on messages and states   | Low      | Phase 4   |
 | BUG-003 | A pre-order line in the bag says "Only 0 left"              | Medium   | BAG-18    |
 | BUG-004 | `/shop/uncategorized` is a "not found" page with status 200 | Low      | SHOP-18   |
+| BUG-005 | Notify me's title looks like a heading but is not one       | Low      | Phase 4   |
+| BUG-006 | A mobile number typed with 91 becomes a wrong, valid number | Medium   | CHK-04    |
+| BUG-007 | Focus stays on Pay when the bag changed during checkout     | Low      | CHK-18    |
 
 ---
 
@@ -112,3 +115,95 @@ line 27). By then the page shell has gone out with 200.
 **Evidence:** `tests/shop/listing.spec.ts` SHOP-18 (marked `test.fail()`).
 
 **Possible fix:** leave `uncategorized` out of the proxy's category set, the same way `getCategories` does.
+
+---
+
+## BUG-005 Notify me's title looks like a heading but is not one
+
+**Severity:** Low. Accessibility (WCAG 2.2, 1.3.1 Info and Relationships).
+
+**Steps**
+
+1. Open a bag on a sold-out colour, for example Forest Hemp Tote in Sand.
+2. With a screen reader, list the page's headings, or jump to the next heading from the colour picker.
+
+**Expected:** "Sand is sold out" is a heading, as it looks, so it is in the headings list.
+
+**Actual:** it is a `<span>` with the heading style (`pk-h4`), so it is not in the headings list and heading
+navigation skips it. The same goes for the "You are on the list" / "Check your email" title shown after
+sending the form.
+
+**Where:** `src/components/product/NotifyMe.tsx` line 99 (the form's title) and line 85 (the title after
+sending).
+
+**Evidence:** seen while writing PDP-08, which finds the title by its words. A test comes with the
+accessibility phase.
+
+**Possible fix:** an `h2` (or the level that fits under the product heading) with the same class.
+
+---
+
+## BUG-006 A mobile number typed with 91 becomes a wrong, valid number
+
+**Severity:** Medium. The order is accepted with a mobile number the shopper did not give, and delivery
+updates go to the wrong number. Nothing on screen says so.
+
+**Steps**
+
+1. Add a bag and open `/checkout`.
+2. In "Mobile number", type `919876543210` (or `+91 98765 43210`).
+3. Look at the field, then fill in the rest and pay.
+
+**Expected:** `9876543210`. `src/lib/checkout/form.ts` (lines 49-53) says a leading 91, "typed as +91 or
+pasted", is dropped.
+
+**Actual:** the field shows `9198765432`. That passes every check (10 digits starting 9), so the order is
+placed with it.
+
+**Why:** the field keeps digits only and cuts to 10 on every keystroke
+(`src/components/checkout/CheckoutPage.tsx` line 434, `mobileDigits(v).slice(0, 10)`), and allows 11
+characters (line 432). `mobileDigits` drops the 91 only when the value has exactly 12 digits, which never
+happens while typing: once there are 10 digits, each further keystroke is cut back to the first 10. Pasting
+was not tested; `maxLength={11}` cuts a pasted `+91 98765 43210` to `+91 98765 4` before the clean-up runs,
+which would leave 8 digits and an error.
+
+**Also affected (same code, not yet tested):** the address book's mobile field
+(`src/components/account/AddressBook.tsx` lines 154-155) and the profile's (`ProfileForm.tsx` lines
+119-123).
+
+**Evidence:** `tests/checkout/form-errors.spec.ts` CHK-04, cases "typed with +91" and "typed with 91" (marked
+`test.fail()`), in Chromium and Firefox.
+
+**Possible fix:** clean the whole typed value with `mobileDigits` before cutting it, and treat 11 or 12 digits
+starting with 91 (or 0) as a prefix to drop. Or keep the raw text in the field and clean it on submit.
+
+---
+
+## BUG-007 Focus stays on Pay when the bag changed during checkout
+
+**Severity:** Low. Accessibility. The warning has `role="alert"`, so screen readers still read it out, but
+keyboard and screen-reader users are left on the Pay button, below the warning, and the page does not scroll
+to it.
+
+**Steps**
+
+1. Fill in checkout. Before paying, change the bag in WordPress (a price change, less stock).
+2. Press Pay.
+
+**Expected:** focus moves to the warning (`#co-notices`), as the code intends (`focusLater('co-notices')`).
+
+**Actual:** focus stays on the Pay button. The warning is on the page, but `document.activeElement` is still
+the button 1 s later.
+
+**Why (likely):** the "bag changed" answer arrives after an `await`, so `setNotices` is not rendered in the same
+step. `focusLater` (`src/components/checkout/CheckoutPage.tsx` lines 85-90) runs `getElementById` in a
+`setTimeout(0)`, which seems to fire before React has drawn the warning, finds nothing and does not try again
+(lines 280-283). The error summary for invalid fields works because it is set in the same click, before any
+`await`. Server-side field errors (the `invalid` case, line 277) follow the same pattern and may have the same
+problem.
+
+**Evidence:** `tests/checkout/bag-changed.spec.ts` CHK-18 (marked `test.fail()`). Seen with a probe that logged
+`document.activeElement` every 150 ms for about 1 s: always the button.
+
+**Possible fix:** move focus in an effect that runs when `notices` changes, or give `focusLater` a few frames
+to find the element.
