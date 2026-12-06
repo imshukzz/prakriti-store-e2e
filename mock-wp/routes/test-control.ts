@@ -145,7 +145,7 @@ export function testControlRoutes(r: Router): void {
   r.get('/__test/orders', () => ok([...state.orders.values()]));
 
   /**
-   * A paid order of one Laptop Sleeve Bag in Slate (stock not managed), for tests about orders rather than
+   * A paid order of one Folio Bag in Slate (stock not managed), for tests about orders rather than
    * checkout. { email, customerId?, status? (default processing) }. Answers { id, key, number }.
    */
   r.post('/__test/order', (ctx) => {

@@ -9,11 +9,11 @@ test.describe('Bag and stock', () => {
     bag,
     toasts,
   }) => {
-    // Everyday Weave Tote in Olive has 2 left.
-    const everyday = productBySlug('everyday-weave-tote');
-    const olive = variation(everyday.slug, 'olive');
+    // Open Weave Tote in Olive has 2 left.
+    const weave = productBySlug('open-weave-tote');
+    const olive = variation(weave.slug, 'olive');
     expect(olive.stock).toBe(2);
-    await product.goto(everyday.slug, 'olive');
+    await product.goto(weave.slug, 'olive');
     await product.setQuantity(2);
     expect((await product.add()).ok()).toBe(true);
     await expect(bag.title).toHaveText('Your bag (2)');
@@ -23,7 +23,7 @@ test.describe('Bag and stock', () => {
 
     await expect(toasts.withText(BAG_MESSAGES.addCapped(2))).toBeVisible();
     await expect(bag.title).toHaveText('Your bag (2)');
-    await expect(bag.line(everyday.name)).toContainText('Only 2 left');
+    await expect(bag.line(weave.name)).toContainText('Only 2 left');
   });
 
   test('BAG-18 a pre-order line does not claim "Only 0 left"', async ({ page, bagPage }) => {

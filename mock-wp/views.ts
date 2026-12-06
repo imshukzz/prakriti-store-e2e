@@ -153,8 +153,8 @@ export function productJson(p: ProductFixture) {
       prakriti: {
         highlights: [
           'Cotton with genuine leather details',
-          'Made by hand in the Himalayas',
-          'Spot clean only',
+          'Crafted by hand in the Himalayas',
+          'Arrives in a Prakriti box',
         ],
         specs: [
           { label: 'Size', value: p.size },
