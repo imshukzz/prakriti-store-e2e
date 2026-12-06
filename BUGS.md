@@ -17,6 +17,8 @@ not cover (accounts, accessibility).
 | BUG-005 | Notify me's title looks like a heading but is not one       | Low      | Code only |
 | BUG-006 | A mobile number typed with 91 becomes a wrong, valid number | High     | CHK-04    |
 | BUG-007 | Focus stays on Pay when the bag changed during checkout     | Low      | CHK-18    |
+| BUG-008 | BAG-03 fails on Firefox under full parallel load            | Flaky    | BAG-03    |
+| BUG-009 | PAY-06 fails on Firefox under full parallel load            | Flaky    | PAY-06    |
 
 ---
 
@@ -209,3 +211,59 @@ problem.
 
 **Possible fix:** move focus in an effect that runs when `notices` changes, or give `focusLater` a few frames
 to find the element.
+
+---
+
+## BUG-008 BAG-03 fails on Firefox under full parallel load
+
+**Severity:** Flaky. Seen once, Firefox only. Not marked `test.fail()`: it passes on its own.
+
+**Run:** `npm test` on 6 December 2026, storefront `963b9a3`, this suite `772e54a` (branch `content-refresh`),
+Playwright 1.64.1, Windows 11, 12 logical CPUs, default local workers (6), no retries. Main projects: 207
+passed, 2 failed (this and BUG-009), both on Firefox; serial project 7 of 7. The same tests passed on Chromium
+and mobile-chrome in that run, and on every browser in the run before it.
+
+**Test:** `tests/bag/drawer.spec.ts` BAG-03, "the stepper raises and lowers a line". It took 41.6 s.
+
+**Actual:** `Test timeout of 30000ms exceeded`, while line 39 was still waiting for
+`expect(bag.quantityOf(tote.name)).toHaveText('2')` after pressing plus. The last value it saw was `""`.
+
+**Rerun:** `npm run test:main -- --project=firefox --repeat-each=5 tests/bag/drawer.spec.ts
+tests/payment/payment.spec.ts -g "BAG-03|PAY-06"`: 5 of 5 passed.
+
+**Checked: the drawer does not show an empty quantity.** The stepper renders `{line.quantity}` straight into
+its `<span>` (`src/components/cart/CartParts.tsx`, `LineStepper`), with no loading state that could empty it.
+A probe watched the drawer with a `MutationObserver` and logged every value of the span from before plus until
+"2" was showing: 20 runs with 8 Firefox workers, then 40 runs with 12. Every run that got that far saw exactly
+`"1"`, then `"2"`, never an empty value.
+
+**Why (likely):** the 30 s test budget runs out under load. The probe's failures (6 of 60) were all timeouts:
+four while tearing down the context, one before the bag line had appeared, one in the test body. The trace of
+one showed 12.8 s gone before the test body started (7.6 s launching Firefox, 4.4 s opening the page). The `""`
+in the original report could not be explained: its video and snapshot were overwritten by the rerun. BAG-03
+already waits for the real quantity (`toHaveText` retries), with no fixed wait.
+
+**Evidence:** the run above. NOTES.md, "Flaky tests seen", has earlier Firefox timeouts under load.
+
+---
+
+## BUG-009 PAY-06 fails on Firefox under full parallel load
+
+**Severity:** Flaky. Seen once, Firefox only. Not marked `test.fail()`: it passes on its own.
+
+**Run:** the same run as BUG-008 (6 December 2026, storefront `963b9a3`, this suite `772e54a`, Playwright
+1.64.1, 6 local workers, no retries).
+
+**Test:** `tests/payment/payment.spec.ts` PAY-06, "when checkout.js never loads, Pay says 'The payment window
+could not open...'". It took 46.7 s.
+
+**Actual:** the alert "Payment not completed" with "The payment window could not open. Check your internet
+connection and try again." was not found within the test's 15 s (line 139). The page waits up to 8 s for
+Razorpay's script before showing it (`src/components/checkout/CheckoutPage.tsx`, `pay()`).
+
+**Rerun:** 5 of 5 passed on Firefox, 16 to 22 s each (same command as BUG-008).
+
+**Why:** not looked into yet. The storefront has 15 s to show a message it shows after 8 s, so under load the
+margin is small. The run's video and snapshot were overwritten by the rerun.
+
+**Evidence:** the run above.
