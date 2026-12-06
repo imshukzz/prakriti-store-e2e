@@ -54,7 +54,16 @@ test.describe('Search', () => {
 
   test('SHOP-17 recent searches keep the last 5, newest first', async ({ page, search }) => {
     const queries = ['tote', 'olive', 'leather', 'travel', 'sling', 'duffel'];
-    for (const q of queries) await page.goto(`/search?q=${q}`);
+    const newest = () =>
+      page.evaluate(
+        () => (JSON.parse(window.localStorage.getItem('pk_recent_searches') ?? '[]') as string[])[0],
+      );
+    for (const q of queries) {
+      await page.goto(`/search?q=${q}`);
+      // The page saves the search in an effect after hydration, which can come after the load event. Leaving
+      // sooner would abort the page and drop the search (seen under full parallel load).
+      await expect.poll(newest).toBe(q);
+    }
 
     await search.open();
     await expect(search.recent).toBeVisible();
