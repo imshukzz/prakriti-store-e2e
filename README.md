@@ -2,8 +2,8 @@
 
 [![lint](https://github.com/imshukzz/prakriti-store-e2e/actions/workflows/lint.yml/badge.svg)](https://github.com/imshukzz/prakriti-store-e2e/actions/workflows/lint.yml)
 
-The end-to-end test suite for the Prakriti storefront. Prakriti is a headless WooCommerce shop for hemp and
-cotton bags; its storefront is a Next.js app that talks to WordPress through its own server. These tests drive
+The end-to-end test suite for the Prakriti storefront. Prakriti is a headless WooCommerce shop for cotton bags
+with leather details; its storefront is a Next.js app that talks to WordPress through its own server. These tests drive
 the real storefront in Chromium, Firefox and a Pixel 7, from the shop to a paid order, against a fake
 WordPress and a fake Razorpay.
 

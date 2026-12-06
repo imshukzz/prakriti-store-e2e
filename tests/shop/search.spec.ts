@@ -53,7 +53,7 @@ test.describe('Search', () => {
   });
 
   test('SHOP-17 recent searches keep the last 5, newest first', async ({ page, search }) => {
-    const queries = ['tote', 'olive', 'hemp', 'travel', 'sling', 'duffel'];
+    const queries = ['tote', 'olive', 'leather', 'travel', 'sling', 'duffel'];
     for (const q of queries) await page.goto(`/search?q=${q}`);
 
     await search.open();

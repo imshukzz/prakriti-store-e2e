@@ -3,7 +3,7 @@ import { productBySlug, variation } from '../../support/catalogue.ts';
 import { addToBag } from '../../support/shortcuts.ts';
 import { BAG_MESSAGES } from '../../support/test-data.ts';
 
-const tote = productBySlug('forest-hemp-tote');
+const tote = productBySlug('forest-weave-tote');
 const forest = variation(tote.slug, 'forest');
 
 test.describe('Bag drawer', () => {

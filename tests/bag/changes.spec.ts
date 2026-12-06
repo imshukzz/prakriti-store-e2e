@@ -8,7 +8,7 @@ import { BAG_MESSAGES } from '../../support/test-data.ts';
  * These change stock and prices in the fake WordPress, which every test shares, so they run in the
  * "serial" project: one at a time, after the parallel projects. Each puts the fixtures back afterwards.
  */
-const tote = productBySlug('forest-hemp-tote');
+const tote = productBySlug('forest-weave-tote');
 const forest = variation(tote.slug, 'forest');
 
 test.describe('Changes since a bag was filled', { tag: '@serial' }, () => {

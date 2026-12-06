@@ -35,14 +35,21 @@ test.describe('Shop filters', () => {
   });
 
   test('SHOP-06 "Clear all" removes every filter and keeps the sort', async ({ page, shop }) => {
-    await shop.goto(`/shop?colour=olive&material=hemp&price=${under3000.id}&stock=in&sort=price-asc`);
-    await expect(shop.activeFilters.getByRole('button', { name: /^Remove filter: / })).toHaveCount(4);
+    await shop.goto(`/shop?colour=olive&price=${under3000.id}&stock=in&sort=price-asc`);
+    await expect(shop.activeFilters.getByRole('button', { name: /^Remove filter: / })).toHaveCount(3);
 
     await shop.clearAll.click();
 
     await expect(page).toHaveURL('/shop?sort=price-asc');
     await expect(shop.activeFilters).toHaveCount(0);
     await expect(shop.showing).toHaveText(`Showing 6 of ${LISTED_PRODUCTS.length}`);
+  });
+
+  test('SHOP-19 the Material filter is hidden while every bag has the same material', async ({ shop }) => {
+    await shop.goto('/shop');
+
+    await expect(shop.filters.getByText('Colour', { exact: true })).toBeVisible();
+    await expect(shop.filters.getByText('Material', { exact: true })).toHaveCount(0);
   });
 
   for (const bucket of PRICE_BUCKETS) {

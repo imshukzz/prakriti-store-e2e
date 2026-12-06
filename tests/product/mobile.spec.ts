@@ -1,7 +1,7 @@
 import { expect, test } from '../../fixtures/test.ts';
 import { productBySlug } from '../../support/catalogue.ts';
 
-const tote = productBySlug('forest-hemp-tote');
+const tote = productBySlug('forest-weave-tote');
 
 test.describe('Product page on a phone', () => {
   test(

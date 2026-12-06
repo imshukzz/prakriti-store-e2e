@@ -3,7 +3,7 @@ import { productBySlug, variation } from '../../support/catalogue.ts';
 import { paise, rupees } from '../../support/money.ts';
 import { NOT_FOUND_HEADING, pageTitle, SETTINGS } from '../../support/test-data.ts';
 
-const tote = productBySlug('forest-hemp-tote');
+const tote = productBySlug('forest-weave-tote');
 const dispatch = `. Dispatches in ${SETTINGS.dispatch_time}.`;
 
 test.describe('Product page', () => {
@@ -38,11 +38,11 @@ test.describe('Product page', () => {
   });
 
   const stockCases = [
-    { slug: 'forest-hemp-tote', colour: 'forest', text: `In stock${dispatch}` },
-    { slug: 'everyday-hemp-tote', colour: 'olive', text: `Only 2 left${dispatch}` },
+    { slug: 'forest-weave-tote', colour: 'forest', text: `In stock${dispatch}` },
+    { slug: 'everyday-weave-tote', colour: 'olive', text: `Only 2 left${dispatch}` },
     { slug: 'big-haul-tote', colour: 'slate', text: `Available to pre-order${dispatch}` },
     // A sold-out colour shows its restock note and no dispatch sentence.
-    { slug: 'forest-hemp-tote', colour: 'sand', text: 'Sold out. Back in January.' },
+    { slug: 'forest-weave-tote', colour: 'sand', text: 'Sold out. Back in January.' },
   ] as const;
   for (const c of stockCases) {
     test(`PDP-04 stock line for ${c.slug} in ${c.colour}: "${c.text}"`, async ({ product }) => {
@@ -52,8 +52,8 @@ test.describe('Product page', () => {
   }
 
   test('PDP-05 quantity cannot go below 1 or above the stock left', async ({ product }) => {
-    // Everyday Hemp Tote in Olive has 2 left.
-    await product.goto('everyday-hemp-tote', 'olive');
+    // Everyday Weave Tote in Olive has 2 left.
+    await product.goto('everyday-weave-tote', 'olive');
     await expect(product.quantityValue).toHaveText('1');
     await expect(product.decrease).toBeDisabled();
 

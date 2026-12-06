@@ -5,7 +5,7 @@ import { paise, rupees } from '../../support/money.ts';
 import { addToBag, signIn } from '../../support/shortcuts.ts';
 import { GUEST, PAYMENT_MESSAGES } from '../../support/test-data.ts';
 
-const tote = productBySlug('forest-hemp-tote');
+const tote = productBySlug('forest-weave-tote');
 const forest = variation(tote.slug, 'forest');
 
 test.describe('Checkout page', () => {
