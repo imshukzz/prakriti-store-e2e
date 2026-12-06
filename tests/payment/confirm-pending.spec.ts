@@ -9,7 +9,7 @@ import { CONFIRMATION, GUEST } from '../../support/test-data.ts';
  * call, so it cannot be scoped to one test), so this runs in the serial run.
  */
 // Stock not managed: paying for it never changes what other tests see (see the fixture).
-const sleeve = productBySlug('laptop-sleeve-bag');
+const sleeve = productBySlug('folio-bag');
 const slate = variation(sleeve.slug, 'slate');
 
 test.describe('Payment confirmed later', { tag: '@serial' }, () => {

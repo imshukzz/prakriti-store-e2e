@@ -7,7 +7,7 @@ import { addToBag, signIn } from '../../support/shortcuts.ts';
 import { bagButtonName, CONFIRMATION, GUEST, PAYMENT_MESSAGES } from '../../support/test-data.ts';
 
 // Stock not managed: paying for it never changes what other tests see (see the fixture).
-const sleeve = productBySlug('laptop-sleeve-bag');
+const sleeve = productBySlug('folio-bag');
 const slate = variation(sleeve.slug, 'slate');
 const ORDER_URL = /\/order\/wc_order_[A-Za-z0-9]+$/;
 /**
@@ -16,7 +16,7 @@ const ORDER_URL = /\/order\/wc_order_[A-Za-z0-9]+$/;
  */
 const PAYMENT = { timeout: 20_000 };
 
-/** Two Laptop Sleeve Bags and a filled-in checkout, ready to pay. */
+/** Two Folio Bags and a filled-in checkout, ready to pay. */
 async function readyToPay(page: Page, checkout: CheckoutPage) {
   await addToBag(page, slate.id, 2);
   await checkout.goto();

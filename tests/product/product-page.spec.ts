@@ -39,7 +39,7 @@ test.describe('Product page', () => {
 
   const stockCases = [
     { slug: 'forest-weave-tote', colour: 'forest', text: `In stock${dispatch}` },
-    { slug: 'everyday-weave-tote', colour: 'olive', text: `Only 2 left${dispatch}` },
+    { slug: 'open-weave-tote', colour: 'olive', text: `Only 2 left${dispatch}` },
     { slug: 'big-haul-tote', colour: 'slate', text: `Available to pre-order${dispatch}` },
     // A sold-out colour shows its restock note and no dispatch sentence.
     { slug: 'forest-weave-tote', colour: 'sand', text: 'Sold out. Back in January.' },
@@ -52,8 +52,8 @@ test.describe('Product page', () => {
   }
 
   test('PDP-05 quantity cannot go below 1 or above the stock left', async ({ product }) => {
-    // Everyday Weave Tote in Olive has 2 left.
-    await product.goto('everyday-weave-tote', 'olive');
+    // Open Weave Tote in Olive has 2 left.
+    await product.goto('open-weave-tote', 'olive');
     await expect(product.quantityValue).toHaveText('1');
     await expect(product.decrease).toBeDisabled();
 
