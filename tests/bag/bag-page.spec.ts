@@ -4,7 +4,7 @@ import { paise, rupees } from '../../support/money.ts';
 import { addToBag } from '../../support/shortcuts.ts';
 import { BAG_MESSAGES } from '../../support/test-data.ts';
 
-const tote = productBySlug('forest-hemp-tote');
+const tote = productBySlug('forest-weave-tote');
 const forest = variation(tote.slug, 'forest');
 
 test.describe('Bag page', () => {
@@ -36,7 +36,7 @@ test.describe('Bag page', () => {
     page,
     bagPage,
   }) => {
-    const rucksack = productBySlug('hemp-rucksack');
+    const rucksack = productBySlug('himal-rucksack');
     const satchel = productBySlug('canvas-satchel');
     const lines = [
       { product: rucksack, id: variation(rucksack.slug, 'forest').id, qty: 10 },

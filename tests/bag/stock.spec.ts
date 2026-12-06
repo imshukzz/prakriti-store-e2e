@@ -9,8 +9,8 @@ test.describe('Bag and stock', () => {
     bag,
     toasts,
   }) => {
-    // Everyday Hemp Tote in Olive has 2 left.
-    const everyday = productBySlug('everyday-hemp-tote');
+    // Everyday Weave Tote in Olive has 2 left.
+    const everyday = productBySlug('everyday-weave-tote');
     const olive = variation(everyday.slug, 'olive');
     expect(olive.stock).toBe(2);
     await product.goto(everyday.slug, 'olive');

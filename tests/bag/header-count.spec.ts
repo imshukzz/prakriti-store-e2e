@@ -2,7 +2,7 @@ import { expect, test } from '../../fixtures/test.ts';
 import { productBySlug } from '../../mock-wp/fixtures/catalogue.ts';
 import { bagButtonName } from '../../support/test-data.ts';
 
-const tote = productBySlug('forest-hemp-tote');
+const tote = productBySlug('forest-weave-tote');
 
 test.describe('Bag count in the header', () => {
   test(

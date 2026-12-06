@@ -76,9 +76,7 @@ export function productRating(p: ProductFixture) {
 }
 
 const COMPOSITION: Record<keyof typeof MATERIALS, string> = {
-  hemp: '100% hemp canvas, cotton lining',
-  cotton: '100% cotton canvas',
-  'hemp-cotton': '55% hemp, 45% cotton',
+  'cotton-and-leather': 'Mostly cotton, with genuine leather details.',
 };
 
 export function productJson(p: ProductFixture) {
@@ -153,7 +151,11 @@ export function productJson(p: ProductFixture) {
     sold_individually: false,
     extensions: {
       prakriti: {
-        highlights: [`Made from ${material.name.toLowerCase()}`, 'Handmade in Nepal', 'Inside zip pocket'],
+        highlights: [
+          'Cotton with genuine leather details',
+          'Made by hand in the Himalayas',
+          'Spot clean only',
+        ],
         specs: [
           { label: 'Size', value: p.size },
           { label: 'Capacity', value: p.capacity },

@@ -5,7 +5,7 @@ import { paise, rupees } from '../../support/money.ts';
 import { addToBag, bffPost } from '../../support/shortcuts.ts';
 import { COUPON_MESSAGES } from '../../support/test-data.ts';
 
-const tote = productBySlug('forest-hemp-tote');
+const tote = productBySlug('forest-weave-tote');
 const forest = variation(tote.slug, 'forest');
 const coupon = (code: string) => COUPONS.find((c) => c.code === code.toLowerCase())!;
 

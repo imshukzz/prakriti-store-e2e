@@ -5,7 +5,7 @@ import { addToBag } from '../../support/shortcuts.ts';
 import { BAG_MESSAGES, GUEST } from '../../support/test-data.ts';
 
 /* Changes a price every test sees, so it runs in the serial run and puts the fixtures back afterwards. */
-const tote = productBySlug('forest-hemp-tote');
+const tote = productBySlug('forest-weave-tote');
 const forest = variation(tote.slug, 'forest');
 
 test.describe('Checkout when the bag changed', { tag: '@serial' }, () => {
