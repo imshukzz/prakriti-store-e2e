@@ -76,6 +76,10 @@ npm run check:contracts   # the fake WordPress against the storefront's schemas
 The first run copies the storefront into `.storefront/` and builds it, which takes a few minutes. Later runs
 skip that unless the storefront's code changed.
 
+Locally, at most 3 Firefox tests run at once (`workers: 3` on the `firefox` project in `playwright.config.ts`).
+With Playwright's default, half the CPU threads (6 on a 12-thread machine), Firefox tests hit the 30 s timeout
+under load (BUGS.md, BUG-008 and BUG-009). CI keeps its 2 workers in all.
+
 ### Serial tests run only through `npm test`
 
 Tests that change state every test shares (stock, prices, the next forced failure) are tagged `@serial`. They

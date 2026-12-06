@@ -16,7 +16,14 @@ const SERIAL = process.env.E2E_SERIAL === '1';
 const main: Project[] = [
   // @mobile tests need a phone layout (filter drawer, sticky Add to bag), so only mobile-chrome runs them.
   { name: 'chromium', use: { ...devices['Desktop Chrome'], ...desktop }, grepInvert: /@serial|@mobile/ },
-  { name: 'firefox', use: { ...devices['Desktop Firefox'], ...desktop }, grepInvert: /@serial|@mobile/ },
+  // Firefox hit the 30 s test timeout under 6 local workers (BUGS.md BUG-008, BUG-009): at most 3 of its tests
+  // run at once locally. CI runs 2 workers in all.
+  {
+    name: 'firefox',
+    use: { ...devices['Desktop Firefox'], ...desktop },
+    grepInvert: /@serial|@mobile/,
+    ...(CI ? {} : { workers: 3 }),
+  },
   { name: 'mobile-chrome', use: { ...devices['Pixel 7'] }, grep: /@smoke|@mobile/, grepInvert: /@serial/ },
 ];
 
